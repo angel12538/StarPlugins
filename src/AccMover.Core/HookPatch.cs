@@ -19,6 +19,7 @@ namespace AccMover {
         internal static void Init() {
             Hooks.SetupHooks();
             Conditionals.Setup();
+            MultiDropdownHooks.Setup();
         }
 
         public static class Hooks {
@@ -971,5 +972,92 @@ namespace AccMover {
                 }
             }
         }
+
+        public static class MultiDropdownHooks
+        {
+            public static bool disableHooks = false;
+
+            public static void Setup()
+            {
+#if KK || KKS
+                Harmony.CreateAndPatchAll(typeof(MultiDropdownHooks), nameof(MultiDropdownHooks));
+#endif
+            }
+
+#if KK || KKS
+
+            public static void Empty( long x )
+            {
+            }
+
+            [HarmonyTranspiler]
+            [HarmonyPatch(typeof(CvsAccessoryCopy), nameof(CvsAccessoryCopy.Start))]
+            private static IEnumerable<CodeInstruction> InteractableTranspiler(IEnumerable<CodeInstruction> instructions)
+            {
+                foreach (CodeInstruction instruction in instructions)
+                {
+#if KK
+                    string Target = "Void <Start>m__5(Int64)";
+#elif KKS
+                    string Target = "Void <Start>b__17_5(Int64)";
+#endif
+                    if (instruction.opcode == OpCodes.Ldftn && instruction.operand.ToString().Contains(Target) )
+                    {
+                        yield return new CodeInstruction(OpCodes.Ldftn, typeof(MultiDropdownHooks).GetMethod(nameof(MultiDropdownHooks.Empty)) );
+                    }
+                    else
+                    {
+                        yield return instruction;
+                    }
+                }
+            }
+
+            [HarmonyPostfix]
+            [HarmonyPatch(typeof(TMP_Dropdown), nameof(TMP_Dropdown.Show))]
+            static private void ShowPostfix(TMP_Dropdown __instance)
+            {
+                if (!__instance || disableHooks)
+                    return;
+
+                MultiSelectDropdown multi = __instance.GetComponent<MultiSelectDropdown>();
+                if (!multi)
+                    return;
+
+                multi.SyncToggleState();
+            }
+
+            [HarmonyPostfix]
+            [HarmonyPatch(typeof(TMP_Dropdown), nameof(TMP_Dropdown.RefreshShownValue))]
+            static private void RefreshShownValuePostfix(TMP_Dropdown __instance)
+            {
+                if (!__instance || disableHooks)
+                    return;
+
+                MultiSelectDropdown multi = __instance.GetComponent<MultiSelectDropdown>();
+                if (!multi)
+                    return;
+
+                multi.ReflashCaption();
+            }
+
+            [HarmonyPrefix]
+#if KKS
+            [HarmonyPatch(typeof(TMP_Dropdown), nameof(TMP_Dropdown.SetValue))]
+#endif
+            [HarmonyPatch(typeof(TMP_Dropdown), nameof(TMP_Dropdown.value), MethodType.Setter)]
+            static private void SetValuePrefix(TMP_Dropdown __instance, int value)
+            {
+                if (!__instance || disableHooks)
+                    return;
+
+                MultiSelectDropdown multi = __instance.GetComponent<MultiSelectDropdown>();
+                if (!multi)
+                    return;
+
+                multi.SetOne(value);
+                multi.ReflashCaption();
+            }
+#endif
+                }
     }
 }
