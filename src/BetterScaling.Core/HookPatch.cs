@@ -277,12 +277,30 @@ namespace BetterScaling {
                     BetterScaling.Instance.StartCoroutine(CallLater());
                     IEnumerator CallLater() {
                         yield return null;
+                        yield return null;
+                        yield return null;
                         if (dicTNOScaleHierarchy[__instance]) {
                             if (BetterScaling.IsDebug.Value) {
                                 BetterScaling.Instance.Log($"Scaled TNO ({__instance.textName}) initialising {__instance.child.Count} children!");
                             }
-                            foreach (TreeNodeObject child in __instance.child) {
-                                TNOAfterStart(child);
+                            if (oci is OCIChar)
+                            {
+                                foreach (TreeNodeObject child1 in __instance.child)
+                                {
+                                    TNOAfterStart(child1);
+                                    foreach (var child2 in child1.child)
+                                    {
+                                        TNOAfterStart(child2);
+                                        foreach (var child3 in child2.child)
+                                            TNOAfterStart(child3);
+                                    }
+                                }
+                            } else
+                            {
+                                foreach (TreeNodeObject child in __instance.child)
+                                {
+                                    TNOAfterStart(child);
+                                }
                             }
                         }
                     }

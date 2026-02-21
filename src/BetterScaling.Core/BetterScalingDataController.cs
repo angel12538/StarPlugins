@@ -42,7 +42,11 @@ namespace BetterScaling {
                         foreach (var kvpLoadedItem in loadedItems) {
                             if (
                                 kvpLoadedItem.Value is OCIFolder ociFolder &&
-                                ociFolder.guideObject.changeAmount.scale != Vector3.one
+                                ociFolder.guideObject.changeAmount.scale != Vector3.one &&
+                                !(!ociFolder.treeNodeObject.enableChangeParent &&
+                                  !ociFolder.treeNodeObject.enableAddChild &&
+                                  !ociFolder.treeNodeObject.enableDelete &&
+                                  !ociFolder.treeNodeObject.enableCopy)
                             ) {
                                 BetterScaling.Instance.Log(folderWarning, 5);
                                 break;
