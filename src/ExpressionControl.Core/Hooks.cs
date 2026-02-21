@@ -1,5 +1,6 @@
 ﻿using System;
 using HarmonyLib;
+using Studio;
 namespace ExpressionControl
 {
 	public static class Hooks
@@ -35,6 +36,30 @@ namespace ExpressionControl
 				}
 			}
 			return result;
+		}
+
+		[HarmonyPostfix]
+		[HarmonyPatch(typeof(AddObjectFemale), "Add", new Type[]
+		{
+			typeof(ChaControl),
+			typeof(OICharInfo),
+			typeof(ObjectCtrlInfo),
+			typeof(TreeNodeObject),
+			typeof(bool),
+			typeof(int)
+		})]
+		[HarmonyPatch(typeof(AddObjectMale), "Add", new Type[]
+		{
+			typeof(ChaControl),
+			typeof(OICharInfo),
+			typeof(ObjectCtrlInfo),
+			typeof(TreeNodeObject),
+			typeof(bool),
+			typeof(int)
+		})]
+		public static void AddFemaleHook()
+		{
+			ExpressionControlPlugin.inst.UpdateFemale();
 		}
 	}
 }

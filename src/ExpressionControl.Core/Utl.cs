@@ -30,10 +30,10 @@ namespace ExpressionControl
 					if (objectCtrlInfo is OCICharFemale oci1) {
 						list.Add(oci1);
 					}
-                    if (objectCtrlInfo is OCICharMale oci2) {
-                        list.Add(oci2);
-                    }
-                }
+					if (objectCtrlInfo is OCICharMale oci2) {
+						list.Add(oci2);
+					}
+				}
 				result = list;
 			}
 			return result;
@@ -43,10 +43,10 @@ namespace ExpressionControl
 			List<ChaControl> list = new List<ChaControl>();
 			List<ChaControl> charaList =
 #if KKS
-				Character.GetCharaList(1);
+			Character.GetCharaList(1);
 			charaList.AddRange(Character.GetCharaList(0));
 #else
-                Singleton<Character>.Instance.GetCharaList(1);
+			Singleton<Character>.Instance.GetCharaList(1);
 			charaList.AddRange(Singleton<Character>.Instance.GetCharaList(0));
 #endif
 			bool flag = charaList == null || charaList.Count == 0;

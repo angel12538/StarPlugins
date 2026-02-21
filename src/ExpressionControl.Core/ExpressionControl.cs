@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using System.Xml.Serialization;
@@ -21,8 +22,8 @@ namespace ExpressionControl
 			}
 			this.xml = new XmlMgr();
 			this.xml.Load();
-			this.hotkey = ExpressionControlPlugin.hotkey;
-			this.hotkey.Set(ExpressionControl.hotkeyShowGUI, this.xml.keyConfig.showGUI);
+			// this.hotkey = ExpressionControlPlugin.hotkey;
+			// this.hotkey.Set(ExpressionControl.hotkeyShowGUI, this.xml.keyConfig.showGUI);
 			bool flag2 = this.xml.programs.Count == 0;
 			if (flag2)
 			{
@@ -33,11 +34,34 @@ namespace ExpressionControl
 			{
 				this.currentProgram = this.xml.programs[0].DeepClone<ExpressionControl.Program>();
 			}
+
+			KKAPI.Studio.SaveLoad.StudioSaveLoadApi.ObjectsSelected += (x, y) =>
+			{
+				if (ExpressionControlPlugin.JumpToSelected.Value &&
+					y.SelectedObjects.Count == 1 &&
+					y.SelectedObjects[0] is OCIChar ociChar
+				)
+					ExpressionControlPlugin.inst.JumpTo(ociChar);
+			};
+			KKAPI.Studio.SaveLoad.StudioSaveLoadApi.ObjectDeleted += (x, y) =>
+			{
+				if (y.DeletedObject is OCIChar)
+					StartCoroutine(UpdateLater());
+
+				IEnumerator UpdateLater()
+				{
+					yield return null;
+					yield return null;
+					yield return null;
+					ExpressionControlPlugin.inst.UpdateFemale();
+				}
+			};
 		}
 		public void LateUpdate()
 		{
-			bool keyState = this.hotkey[ExpressionControl.hotkeyShowGUI].GetKeyState();
-			if (keyState)
+			// bool keyState = this.hotkey[ExpressionControl.hotkeyShowGUI].GetKeyState();
+			// if (keyState)
+			if (ExpressionControlPlugin.BtnToggleUI.Value.IsDown())
 			{
 				bool flag = this.gui == null;
 				if (flag)
@@ -775,25 +799,25 @@ namespace ExpressionControl
 								break;
 							}
 						}
-                        if (ocicharFemaleAll[i] is OCICharMale ociM) {
-                            bool flag3 = ociM.male == this.femaleList[j].female;
-                            if (flag3) {
-                                list.Add(this.femaleList[j]);
-                                flag2 = true;
-                                break;
-                            }
-                        }
-                    }
+						if (ocicharFemaleAll[i] is OCICharMale ociM) {
+							bool flag3 = ociM.male == this.femaleList[j].female;
+							if (flag3) {
+								list.Add(this.femaleList[j]);
+								flag2 = true;
+								break;
+							}
+						}
+					}
 					bool flag4 = !flag2;
 					if (flag4)
 					{
-                        if (ocicharFemaleAll[i] is OCICharFemale ociF) {
-                            list.Add(new ExpressionControl.FemaleData(ociF, this));
-                        }
-                        if (ocicharFemaleAll[i] is OCICharMale ociM) {
-                            list.Add(new ExpressionControl.FemaleData(ociM, this));
-                        }
-                    }
+						if (ocicharFemaleAll[i] is OCICharFemale ociF) {
+							list.Add(new ExpressionControl.FemaleData(ociF, this));
+						}
+						if (ocicharFemaleAll[i] is OCICharMale ociM) {
+							list.Add(new ExpressionControl.FemaleData(ociM, this));
+						}
+					}
 				}
 				this.femaleList = list;
 				bool flag5 = this.currentFemaleNum >= this.femaleList.Count;
@@ -884,6 +908,21 @@ namespace ExpressionControl
 			if (flag)
 			{
 				this.currentFemaleNum = 0;
+			}
+		}
+		internal void JumpTo(OCIChar which = null)
+		{
+			if (which == null && KKAPI.Studio.StudioAPI.InsideStudio)
+				which = KKAPI.Studio.StudioAPI.GetSelectedCharacters().FirstOrDefault();
+			if (which == null) return;
+
+			for (int i = 0; i < this.femaleList.Count; i++)
+			{
+				if (femaleList[i].ociFemale == which)
+				{
+					currentFemaleNum = i;
+					break;
+				}
 			}
 		}
 		private void PrevProgram()
@@ -1436,8 +1475,8 @@ namespace ExpressionControl
 				bool flag3 = this.currentFemaleData == null;
 				if (flag3)
 				{
-					GUI.Label(new Rect(rect.x, rect.y, rect.width, this.gui.itemHeight), "no female", this.gui.gsLabel);
-					bool flag4 = GUIMgr.Button(new Rect(rect.x, rect.y + this.gui.itemHeightWithMargin, rect.width, this.gui.itemHeight), "表情プログラム編集", this.gui.gsButton);
+					GUI.Label(new Rect(rect.x, rect.y, rect.width, this.gui.itemHeight), "No chars in scene!", this.gui.gsLabel);
+					bool flag4 = GUIMgr.Button(new Rect(rect.x, rect.y + this.gui.itemHeightWithMargin, rect.width, this.gui.itemHeight), "Edit Expression Program", this.gui.gsButton);
 					if (flag4)
 					{
 						this.gui.showProgram = !this.gui.showProgram;
@@ -1451,6 +1490,22 @@ namespace ExpressionControl
 				}
 				else
 				{
+					this.currentFemaleData.expression.Update();
+
+					float halfFont = gui.fontSize / 2;
+					float quartFont = gui.fontSize / 4;
+					if (KKAPI.Studio.StudioAPI.InsideStudio)
+					{
+						float currentBtnHeight = gui.itemHeight / 1.5f;
+						rect2.Set(rect.x, rect.y - currentBtnHeight, (float)(this.gui.fontSize * 4f), currentBtnHeight);
+						if (GUIMgr.Button(rect2, "Sel Chara", gui.gsButtonSmall))
+						{
+							JumpTo();
+						}
+					}
+					rect2.Set(rect.x + gui.fontSize * 4.25f, rect2.y, gui.fontSize * 3, rect2.height);
+					string numString = $"({(currentFemaleNum + 1)} / {femaleList.Count}) ";
+					GUI.Label(rect2, numString, gui.gsLabelSmall);
 					rect2.Set(rect.x, rect.y, (float)(this.gui.fontSize * 2), this.gui.itemHeight);
 					bool flag5 = GUIMgr.Button(rect2, "<", this.gui.gsButton);
 					if (flag5)
@@ -1463,26 +1518,19 @@ namespace ExpressionControl
 					{
 						this.NextFemale();
 					}
-					rect2.x += rect2.width + (float)this.gui.fontSize;
+					rect2.x += rect2.width + (float)this.gui.fontSize / 3;
 					rect2.width = rect.width - rect2.width * 2f + (float)this.gui.fontSize;
 					Rect rect3 = rect2;
 					ExpressionControl.FemaleData currentFemaleData = this.currentFemaleData;
-					GUI.Label(rect3, ((currentFemaleData != null) ? currentFemaleData.fullName : null) ?? string.Empty, this.gui.gsLabel);
+					GUI.Label(rect3, ((currentFemaleData != null) ? (currentFemaleData.fullName) : null) ?? string.Empty, this.gui.gsLabelSmall);
 					rect2.y = this.gui.DrawLine(new Vector2(rect.x, rect2.y + this.gui.itemHeightWithMargin), rect.width);
 					rect2.x = rect.x;
-					rect2.width = (float)(this.gui.fontSize * 10);
-					bool flag7 = GUIMgr.Button(rect2, "現在の表情を取得", this.gui.gsButton);
-					if (flag7)
-					{
-						this.currentFemaleData.Update();
-					}
-					rect2.x += rect2.width + (float)this.gui.fontSize;
-					rect2.width = (float)(this.gui.fontSize * 6);
-					this.currentFemaleData.lockExpression = GUI.Toggle(rect2, this.currentFemaleData.lockExpression, "表情固定", this.gui.gsToggle);
+					rect2.width = (float)(this.gui.fontSize * 12);
+					this.currentFemaleData.lockExpression = GUI.Toggle(rect2, this.currentFemaleData.lockExpression, "Lock Whole Expression", this.gui.gsToggle);
 					rect2.x = rect.x;
 					rect2.y += this.gui.itemHeightWithMargin;
 					rect2.width = (float)(this.gui.fontSize * 2);
-					GUI.Label(rect2, "眉", this.gui.gsLabel);
+					GUI.Label(rect2, "Brw", this.gui.gsLabel);
 					rect2.x += rect2.width;
 					bool flag8 = GUIMgr.Button(rect2, "<", this.gui.gsButton);
 					if (flag8)
@@ -1519,13 +1567,14 @@ namespace ExpressionControl
 					{
 						this.currentFemaleData.NextPart(ExpressionControl.PartType.eyebrow);
 					}
-					rect2.x += rect2.width;
+					rect2.x += rect2.width + quartFont;
+					rect2.y += quartFont;
 					rect2.width = (float)this.gui.fontSize;
 					this.currentFemaleData.lockEyebrowPtn = GUI.Toggle(rect2, this.currentFemaleData.lockEyebrowPtn, string.Empty, this.gui.gsToggle);
-					rect2.y += this.gui.itemHeightWithMargin;
+					rect2.y += this.gui.itemHeightWithMargin - quartFont;
 					rect2.x = rect.x;
 					rect2.width = (float)(this.gui.fontSize * 2);
-					GUI.Label(rect2, "目", this.gui.gsLabel);
+					GUI.Label(rect2, "Eye", this.gui.gsLabel);
 					rect2.x += rect2.width;
 					bool flag11 = GUIMgr.Button(rect2, "<", this.gui.gsButton);
 					if (flag11)
@@ -1562,29 +1611,34 @@ namespace ExpressionControl
 					{
 						this.currentFemaleData.NextPart(ExpressionControl.PartType.eyes);
 					}
-					rect2.x += rect2.width;
+					rect2.x += rect2.width + quartFont;
+					rect2.y += quartFont;
 					rect2.width = (float)this.gui.fontSize;
 					this.currentFemaleData.lockEyePtn = GUI.Toggle(rect2, this.currentFemaleData.lockEyePtn, string.Empty, this.gui.gsToggle);
-					rect2.y += this.gui.itemHeightWithMargin;
+					rect2.y += this.gui.itemHeightWithMargin - quartFont;
 					rect2.x = rect.x;
 					rect2.width = (float)(this.gui.fontSize * 2);
-					GUI.Label(rect2, "開き", this.gui.gsLabel);
+					GUI.Label(rect2, "Open", this.gui.gsLabelSmall);
 					rect2.x += rect2.width;
+					rect2.y += halfFont;
 					rect2.width = rect.width - (float)(this.gui.fontSize * 3);
 					float num = GUI.HorizontalSlider(rect2, this.currentFemaleData.expression.eyeOpen, 0f, 1f);
 					bool flag14 = num != this.currentFemaleData.expression.eyeOpen;
 					if (flag14)
 					{
+
 						this.currentFemaleData.ChangeOpen(ExpressionControl.PartType.eyes, num);
 					}
-					rect2.x += rect2.width;
+					rect2.x += rect2.width + quartFont;
+					rect2.y -= quartFont;
 					rect2.width = (float)this.gui.fontSize;
 					this.currentFemaleData.lockEyeOpen = GUI.Toggle(rect2, this.currentFemaleData.lockEyeOpen, string.Empty, this.gui.gsToggle);
-					rect2.y += this.gui.itemHeightWithMargin;
+					rect2.y += this.gui.itemHeightWithMargin - quartFont;
 					rect2.x = rect.x;
 					rect2.width = (float)(this.gui.fontSize * 2);
-					GUI.Label(rect2, "瞳↑", this.gui.gsLabel);
+					GUI.Label(rect2, "Iris↑", this.gui.gsLabelSmall);
 					rect2.x += rect2.width;
+					rect2.y += halfFont;
 					rect2.width = rect.width - (float)(this.gui.fontSize * 3);
 					num = GUI.HorizontalSlider(rect2, this.currentFemaleData.expression.eyeY, 0f, 0.5f);
 					bool flag15 = num != this.currentFemaleData.expression.eyeY;
@@ -1592,14 +1646,16 @@ namespace ExpressionControl
 					{
 						this.currentFemaleData.ChangeEyeY(num);
 					}
-					rect2.x += rect2.width;
+					rect2.x += rect2.width + quartFont;
+					rect2.y -= quartFont;
 					rect2.width = (float)this.gui.fontSize;
 					this.currentFemaleData.lockEyeY = GUI.Toggle(rect2, this.currentFemaleData.lockEyeY, string.Empty, this.gui.gsToggle);
-					rect2.y += this.gui.itemHeightWithMargin;
+					rect2.y += this.gui.itemHeightWithMargin - quartFont;
 					rect2.x = rect.x;
 					rect2.width = (float)(this.gui.fontSize * 2);
-					GUI.Label(rect2, "瞳小", this.gui.gsLabel);
+					GUI.Label(rect2, "Size", this.gui.gsLabelSmall);
 					rect2.x += rect2.width;
+					rect2.y += halfFont;
 					rect2.width = rect.width - (float)(this.gui.fontSize * 3);
 					num = GUI.HorizontalSlider(rect2, this.currentFemaleData.expression.eyeSmall, 0f, 1f);
 					bool flag16 = num != this.currentFemaleData.expression.eyeSmall;
@@ -1607,38 +1663,42 @@ namespace ExpressionControl
 					{
 						this.currentFemaleData.ChangeEyeSmall(num);
 					}
-					rect2.x += rect2.width;
+					rect2.x += rect2.width + quartFont;
+					rect2.y -= quartFont;
 					rect2.width = (float)this.gui.fontSize;
 					this.currentFemaleData.lockEyeSmall = GUI.Toggle(rect2, this.currentFemaleData.lockEyeSmall, string.Empty, this.gui.gsToggle);
-					rect2.y += this.gui.itemHeight;
+					rect2.y += this.gui.itemHeight - quartFont;
 					rect2.x = rect.x;
-					rect2.width = (float)(this.gui.fontSize * 9);
-					bool flag17 = GUI.Toggle(rect2, this.currentFemaleData.expression.hideHighlight, "ハイライト消去", this.gui.gsToggle);
+					rect2.width = (float)(this.gui.fontSize * 12);
+					bool flag17 = GUI.Toggle(rect2, this.currentFemaleData.expression.hideHighlight, "Hide eye highlights", this.gui.gsToggle);
 					bool flag18 = flag17 != this.currentFemaleData.expression.hideHighlight;
 					if (flag18)
 					{
 						this.currentFemaleData.ChangeHighlight(flag17);
 					}
-					rect2.x = rect.x + rect.width - (float)this.gui.fontSize;
+					rect2.x = rect.x + rect.width - (float)this.gui.fontSize + quartFont;
+					rect2.y += quartFont;
 					rect2.width = (float)this.gui.fontSize;
 					this.currentFemaleData.lockHighlight = GUI.Toggle(rect2, this.currentFemaleData.lockHighlight, string.Empty, this.gui.gsToggle);
-					rect2.y += this.gui.itemHeight;
+					rect2.y += this.gui.itemHeight - quartFont;
 					rect2.x = rect.x;
-					rect2.width = (float)(this.gui.fontSize * 8);
-					flag17 = GUI.Toggle(rect2, !this.currentFemaleData.expression.blink, "瞬きをしない", this.gui.gsToggle);
+					rect2.width = (float)(this.gui.fontSize * 10);
+					flag17 = GUI.Toggle(rect2, !this.currentFemaleData.expression.blink, "Disable blinking", this.gui.gsToggle);
 					bool flag19 = flag17 != !this.currentFemaleData.expression.blink;
 					if (flag19)
 					{
 						this.currentFemaleData.ChangeBlink(!flag17);
 					}
-					rect2.x = rect.x + rect.width - (float)this.gui.fontSize;
+					rect2.x = rect.x + rect.width - (float)this.gui.fontSize + quartFont;
+					rect2.y += quartFont;
 					rect2.width = (float)this.gui.fontSize;
 					this.currentFemaleData.lockBlink = GUI.Toggle(rect2, this.currentFemaleData.lockBlink, string.Empty, this.gui.gsToggle);
-					rect2.y += this.gui.itemHeightWithMargin;
+					rect2.y += this.gui.itemHeightWithMargin - quartFont;
 					rect2.x = rect.x;
-					rect2.width = (float)(this.gui.fontSize * 4);
-					GUI.Label(rect2, "瞬き頻度", this.gui.gsLabel);
+					rect2.width = (float)(this.gui.fontSize * 3.5f);
+					GUI.Label(rect2, "Freq.", this.gui.gsLabel);
 					rect2.x += rect2.width;
+					rect2.y += halfFont;
 					rect2.width = rect.width - (float)(this.gui.fontSize * 6);
 					num = GUI.HorizontalSlider(rect2, (float)this.currentFemaleData.female.fbsCtrl.BlinkCtrl.BlinkFrequency, 0f, 100f);
 					bool flag20 = num != (float)this.currentFemaleData.female.fbsCtrl.BlinkCtrl.BlinkFrequency;
@@ -1646,18 +1706,20 @@ namespace ExpressionControl
 					{
 						this.currentFemaleData.ChangeBlinkRate(num);
 					}
-					rect2.x += rect2.width;
-					rect2.width = (float)(this.gui.fontSize * 2);
-					bool flag21 = GUI.Button(rect2, "|", this.gui.gsButton);
+					rect2.x += rect2.width + gui.fontSize / 4;
+					rect2.y -= halfFont;
+					rect2.width = (float)(this.gui.fontSize * 2.5f);
+					bool flag21 = GUI.Button(rect2, "Def", this.gui.gsButton);
 					if (flag21)
 					{
 						this.currentFemaleData.ChangeBlinkRate(30f);
 					}
 					rect2.y += this.gui.itemHeightWithMargin;
 					rect2.x = rect.x;
-					rect2.width = (float)(this.gui.fontSize * 4);
-					GUI.Label(rect2, "瞬き速度", this.gui.gsLabel);
+					rect2.width = (float)(this.gui.fontSize * 3.5f);
+					GUI.Label(rect2, "Speed", this.gui.gsLabel);
 					rect2.x += rect2.width;
+					rect2.y += halfFont;
 					rect2.width = rect.width - (float)(this.gui.fontSize * 6);
 					num = GUI.HorizontalSlider(rect2, this.currentFemaleData.female.fbsCtrl.BlinkCtrl.BaseSpeed, 0f, 0.3f);
 					bool flag22 = num != this.currentFemaleData.female.fbsCtrl.BlinkCtrl.BaseSpeed;
@@ -1665,9 +1727,10 @@ namespace ExpressionControl
 					{
 						this.currentFemaleData.ChangeBlinkSpeed(num);
 					}
-					rect2.x += rect2.width;
-					rect2.width = (float)(this.gui.fontSize * 2);
-					bool flag23 = GUI.Button(rect2, "|", this.gui.gsButton);
+					rect2.x += rect2.width + gui.fontSize / 4;
+					rect2.y -= halfFont;
+					rect2.width = (float)(this.gui.fontSize * 2.5f);
+					bool flag23 = GUI.Button(rect2, "Def", this.gui.gsButton);
 					if (flag23)
 					{
 						this.currentFemaleData.ChangeBlinkSpeed(0.15f);
@@ -1675,7 +1738,7 @@ namespace ExpressionControl
 					rect2.y += this.gui.itemHeightWithMargin;
 					rect2.x = rect.x;
 					rect2.width = (float)(this.gui.fontSize * 2);
-					GUI.Label(rect2, "口", this.gui.gsLabel);
+					GUI.Label(rect2, "Mouth", this.gui.gsLabelSmall);
 					rect2.x += rect2.width;
 					bool flag24 = GUIMgr.Button(rect2, "<", this.gui.gsButton);
 					if (flag24)
@@ -1712,14 +1775,16 @@ namespace ExpressionControl
 					{
 						this.currentFemaleData.NextPart(ExpressionControl.PartType.mouth);
 					}
-					rect2.x += rect2.width;
+					rect2.x += rect2.width + quartFont;
+					rect2.y += quartFont;
 					rect2.width = (float)this.gui.fontSize;
 					this.currentFemaleData.lockMouthPtn = GUI.Toggle(rect2, this.currentFemaleData.lockMouthPtn, string.Empty, this.gui.gsToggle);
-					rect2.y += this.gui.itemHeightWithMargin;
+					rect2.y += this.gui.itemHeightWithMargin - quartFont;
 					rect2.x = rect.x;
 					rect2.width = (float)(this.gui.fontSize * 2);
-					GUI.Label(rect2, "開き", this.gui.gsLabel);
+					GUI.Label(rect2, "Open", this.gui.gsLabelSmall);
 					rect2.x += rect2.width;
+					rect2.y += halfFont;
 					rect2.width = rect.width - (float)(this.gui.fontSize * 3);
 					num = GUI.HorizontalSlider(rect2, this.currentFemaleData.expression.mouthOpen, 0f, 1f);
 					bool flag27 = num != this.currentFemaleData.expression.mouthOpen;
@@ -1727,14 +1792,16 @@ namespace ExpressionControl
 					{
 						this.currentFemaleData.ChangeOpen(ExpressionControl.PartType.mouth, num);
 					}
-					rect2.x += rect2.width;
+					rect2.x += rect2.width + quartFont;
+					rect2.y -= quartFont;
 					rect2.width = (float)this.gui.fontSize;
 					this.currentFemaleData.lockMouthOpen = GUI.Toggle(rect2, this.currentFemaleData.lockMouthOpen, string.Empty, this.gui.gsToggle);
-					rect2.y += this.gui.itemHeightWithMargin;
+					rect2.y += this.gui.itemHeightWithMargin - quartFont;
 					rect2.x = rect.x;
 					rect2.width = (float)(this.gui.fontSize * 2);
-					GUI.Label(rect2, "涙", this.gui.gsLabel);
+					GUI.Label(rect2, "Tears", this.gui.gsLabelSmall);
 					rect2.x += rect2.width;
+					rect2.y += halfFont;
 					rect2.width = rect.width - (float)(this.gui.fontSize * 3);
 					byte b = (byte)GUI.HorizontalSlider(rect2, (float)this.currentFemaleData.expression.tearLv, 0f, 3f);
 					bool flag28 = b != this.currentFemaleData.expression.tearLv;
@@ -1742,14 +1809,16 @@ namespace ExpressionControl
 					{
 						this.currentFemaleData.ChangeTear(b);
 					}
-					rect2.x += rect2.width;
+					rect2.x += rect2.width + quartFont;
+					rect2.y -= quartFont;
 					rect2.width = (float)this.gui.fontSize;
 					this.currentFemaleData.lockTear = GUI.Toggle(rect2, this.currentFemaleData.lockTear, string.Empty, this.gui.gsToggle);
-					rect2.y += this.gui.itemHeightWithMargin;
+					rect2.y += this.gui.itemHeightWithMargin - quartFont;
 					rect2.x = rect.x;
 					rect2.width = (float)(this.gui.fontSize * 2);
-					GUI.Label(rect2, "頬", this.gui.gsLabel);
+					GUI.Label(rect2, "Blush", this.gui.gsLabelSmall);
 					rect2.x += rect2.width;
+					rect2.y += halfFont;
 					rect2.width = rect.width - (float)(this.gui.fontSize * 3);
 					num = GUI.HorizontalSlider(rect2, this.currentFemaleData.expression.hohoAka, 0f, 1f);
 					bool flag29 = num != this.currentFemaleData.expression.hohoAka;
@@ -1757,13 +1826,14 @@ namespace ExpressionControl
 					{
 						this.currentFemaleData.ChangeHohoAka(num);
 					}
-					rect2.x += rect2.width;
+					rect2.x += rect2.width + quartFont;
+					rect2.y -= quartFont;
 					rect2.width = (float)this.gui.fontSize;
 					this.currentFemaleData.lockHohoAka = GUI.Toggle(rect2, this.currentFemaleData.lockHohoAka, string.Empty, this.gui.gsToggle);
-					rect2.y = this.gui.DrawLine(new Vector2(rect.x, rect2.y + this.gui.itemHeightWithMargin), rect.width);
+					rect2.y = this.gui.DrawLine(new Vector2(rect.x, rect2.y + this.gui.itemHeightWithMargin - quartFont), rect.width);
 					rect2.x = rect.x;
 					rect2.width = (float)(this.gui.fontSize * 2);
-					GUI.Label(rect2, "表情", this.gui.gsLabel);
+					GUI.Label(rect2, "Expr", this.gui.gsLabelSmall);
 					rect2.x += rect2.width;
 					rect2.width = (float)(this.gui.fontSize * 2);
 					bool flag30 = GUIMgr.Button(rect2, "<", this.gui.gsButton);
@@ -1792,20 +1862,20 @@ namespace ExpressionControl
 					rect2.y += this.gui.itemHeightWithMargin;
 					rect2.x = rect.x;
 					rect2.width = rect.width / 3f;
-					bool flag33 = GUIMgr.Button(rect2, "新規保存", this.gui.gsButton);
+					bool flag33 = GUIMgr.Button(rect2, "Save New", this.gui.gsButton);
 					if (flag33)
 					{
 						this.SaveWindow(true, ExpressionControl.GUIState.saveNew);
 					}
 					GUI.enabled = !string.IsNullOrEmpty(this.currentFemaleData.expression.guid);
 					rect2.x += rect2.width;
-					bool flag34 = GUIMgr.Button(rect2, "上書保存", this.gui.gsButton);
+					bool flag34 = GUIMgr.Button(rect2, "Overwrite", this.gui.gsButton);
 					if (flag34)
 					{
 						this.SaveWindow(true, ExpressionControl.GUIState.update);
 					}
 					rect2.x += rect2.width;
-					bool flag35 = GUIMgr.Button(rect2, "削除", this.gui.gsButton);
+					bool flag35 = GUIMgr.Button(rect2, "Delete", this.gui.gsButton);
 					if (flag35)
 					{
 						this.SaveWindow(true, ExpressionControl.GUIState.delete);
@@ -1815,7 +1885,7 @@ namespace ExpressionControl
 					rect2.y += this.gui.itemHeightWithMargin;
 					rect2.x = rect.x;
 					rect2.width = rect.width;
-					GUI.Label(rect2, "表情プログラム", this.gui.gsLabel);
+					GUI.Label(rect2, "Expression Program", this.gui.gsLabel);
 					rect2.y += this.gui.itemHeight;
 					rect2.width = (float)(this.gui.fontSize * 2);
 					bool flag36 = GUIMgr.Button(rect2, "<", this.gui.gsButton);
@@ -1862,7 +1932,7 @@ namespace ExpressionControl
 					rect2.y += this.gui.itemHeightWithMargin;
 					rect2.x = rect.x;
 					rect2.width = rect.width;
-					GUI.Label(rect2, "タイマー： " + ((this.currentFemaleData.programTimer >= 20f) ? "-/-" : (this.currentFemaleData.programTimerNow.ToString("F2") + "/" + this.currentFemaleData.programTimer.ToString("F2"))), this.gui.gsLabel);
+					GUI.Label(rect2, "Timer： " + ((this.currentFemaleData.programTimer >= 20f) ? "-/-" : (this.currentFemaleData.programTimerNow.ToString("F2") + "/" + this.currentFemaleData.programTimer.ToString("F2"))), this.gui.gsLabel);
 					rect2.y += this.gui.itemHeight;
 					num = GUI.HorizontalSlider(rect2, this.currentFemaleData.programTimer, 1f, 20f);
 					bool flag41 = num != this.currentFemaleData.programTimer;
@@ -1904,11 +1974,11 @@ namespace ExpressionControl
 					}
 					rect2.x += rect2.width + (float)this.gui.fontSize;
 					rect2.width = (float)(this.gui.fontSize * 7);
-					GUI.Label(rect2, "絶頂回数: " + this.orgazumCount.ToString(), this.gui.gsLabel);
+					GUI.Label(rect2, "Orgasms: " + this.orgazumCount.ToString(), this.gui.gsLabel);
 					rect2.y += this.gui.itemHeightWithMargin;
 					rect2.x = rect.x;
 					rect2.width = rect.width;
-					bool flag47 = GUIMgr.Button(rect2, "表情プログラム編集", this.gui.gsButton);
+					bool flag47 = GUIMgr.Button(rect2, "Edit Expression Program", this.gui.gsButton);
 					if (flag47)
 					{
 						this.gui.showProgram = !this.gui.showProgram;
@@ -2358,8 +2428,8 @@ namespace ExpressionControl
 			GUIMgr.GUIFuncDummy();
 		}
 		private static readonly int WINDOW_ID = 1120;
-		private ShortCutKeyMgr hotkey;
-		private static readonly string hotkeyShowGUI = "showGUI";
+		// private ShortCutKeyMgr hotkey;
+		// private static readonly string hotkeyShowGUI = "showGUI";
 		private GUIMgr gui;
 		private XmlMgr xml;
 		private static StudioScene studioScene;
@@ -2765,6 +2835,21 @@ namespace ExpressionControl
 		[Serializable]
 		public class Expression
 		{
+			private readonly ChaControl referenced = null;
+			private OICharInfo _oiCharInfo = null;
+			private OICharInfo CharInfo 
+			{  
+				get { 
+					if (_oiCharInfo == null && ExpressionControl.isStudio)
+					{
+						foreach (var oci in Studio.Studio.Instance.dicObjectCtrl.Values.Where(x => x is OCIChar))
+							if (((OICharInfo)oci.objectInfo).charFile == referenced.chaFile)
+								_oiCharInfo = (OICharInfo)oci.objectInfo;
+					}
+					return _oiCharInfo; 
+				} 
+			}
+
 			public Expression()
 			{
 			}
@@ -2776,6 +2861,8 @@ namespace ExpressionControl
 			}
 			public Expression(string guid, string name, ExpressionControl.Expression expression)
 			{
+				referenced = expression.referenced;
+
 				this.guid = guid;
 				this.name = name;
 				this.eyebrowPtn = expression.eyebrowPtn;
@@ -2792,6 +2879,8 @@ namespace ExpressionControl
 			}
 			public Expression(ExpressionControl.Expression expression)
 			{
+				referenced = expression.referenced;
+
 				this.guid = expression.guid;
 				this.name = expression.name;
 				this.eyebrowPtn = expression.eyebrowPtn;
@@ -2808,17 +2897,13 @@ namespace ExpressionControl
 			}
 			public Expression(ChaControl female, float eyeY = 0f, float eyeSmall = 0f)
 			{
+				referenced = female;
+
 				this.guid = string.Empty;
 				this.name = "- - -";
-				this.eyebrowPtn = female.GetEyebrowPtn();
-				this.eyesPtn = female.GetEyesPtn();
-				this.mouthPtn = female.GetMouthPtn();
-				this.hideHighlight = female.fileStatus.hideEyesHighlight;
-				this.blink = female.GetEyesBlinkFlag();
-				this.eyeOpen = female.GetEyesOpenMax();
-				this.mouthOpen = female.GetMouthOpenMax();
-				this.hohoAka = female.fileStatus.hohoAkaRate;
-				this.tearLv = female.tearsLv;
+
+				Update();
+
 				this.eyeY = eyeY;
 				this.eyeSmall = eyeSmall;
 			}
@@ -2836,6 +2921,26 @@ namespace ExpressionControl
 				this.hohoAka = faceInfo.cheek;
 				this.tearLv = (byte)faceInfo.tears;
 			}
+
+			public void Update()
+			{
+				if (referenced == null) return;
+
+				this.eyebrowPtn = referenced.GetEyebrowPtn();
+				this.eyesPtn = referenced.GetEyesPtn();
+				this.mouthPtn = referenced.GetMouthPtn();
+				this.hideHighlight = referenced.fileStatus.hideEyesHighlight;
+				this.blink = referenced.GetEyesBlinkFlag();
+				this.eyeOpen = referenced.GetEyesOpenMax();
+				this.mouthOpen = referenced.GetMouthOpenMax();
+				if (ExpressionControl.isStudio)
+				{
+					this.mouthOpen = CharInfo.mouthOpen;
+				}
+				this.hohoAka = referenced.fileStatus.hohoAkaRate;
+				this.tearLv = referenced.tearsLv;
+			}
+
 			[XmlAttribute("guid")]
 			public string guid = string.Empty;
 			[XmlAttribute("name")]
@@ -3046,11 +3151,11 @@ namespace ExpressionControl
 					this.ociFemale = ociF;
 					this.female = ociF.female;
 				}
-                if (ociFemale is OCICharMale ociM) {
-                    this.ociFemale = ociM;
-                    this.female = ociM.male;
-                }
-                this.expression = new ExpressionControl.Expression(this.female, 0f, 0f);
+				if (ociFemale is OCICharMale ociM) {
+					this.ociFemale = ociM;
+					this.female = ociM.male;
+				}
+				this.expression = new ExpressionControl.Expression(this.female, 0f, 0f);
 				this.expressionRealtime = new ExpressionControl.Expression(this.expression);
 				this.program = new ExpressionControl.Program();
 			}

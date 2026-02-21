@@ -10,9 +10,11 @@ namespace ExpressionControl
 		public GUIStyle gsWindow { get; private set; }
 		public GUIStyle gsWindowFold { get; private set; }
 		public GUIStyle gsLabel { get; private set; }
+		public GUIStyle gsLabelSmall { get; private set; }
 		public GUIStyle gsLabel_Middle { get; private set; }
 		public GUIStyle gsToggle { get; private set; }
 		public GUIStyle gsButton { get; private set; }
+		public GUIStyle gsButtonSmall { get; private set; }
 		public GUIStyle gsTextArea { get; private set; }
 		public GUIStyle gsTextField { get; private set; }
 		public GUIStyle gsGroup { get; private set; }
@@ -57,12 +59,15 @@ namespace ExpressionControl
 			this.gsLabel = new GUIStyle("label");
 			this.gsLabel.fontSize = this.fontSize;
 			this.gsLabel.alignment = TextAnchor.MiddleLeft;
+			this.gsLabelSmall = new GUIStyle("label");
+			this.gsLabelSmall.fontSize = Mathf.CeilToInt(this.fontSize / 1.5f);
+			this.gsLabelSmall.alignment = TextAnchor.MiddleLeft;
 			this.gsLabel_Middle = new GUIStyle("label");
 			this.gsLabel_Middle.fontSize = this.fontSize;
 			this.gsLabel_Middle.alignment = TextAnchor.MiddleCenter;
 			this.gsToggle = new GUIStyle("toggle");
 			this.gsToggle.fontSize = this.fontSize;
-			this.gsToggle.alignment = TextAnchor.MiddleLeft;
+			this.gsToggle.alignment = TextAnchor.UpperLeft;
 			this.gsButton = new GUIStyle("button");
 			this.gsButton.fontSize = this.fontSize;
 			this.gsButton.alignment = TextAnchor.MiddleCenter;
@@ -71,6 +76,14 @@ namespace ExpressionControl
 			this.gsButton.focused.background = GUIUtl.texGuiButtonHover;
 			this.gsButton.hover.background = GUIUtl.texGuiButtonHover;
 			this.gsButton.border = new RectOffset(6, 6, 6, 6);
+			this.gsButtonSmall = new GUIStyle("button");
+			this.gsButtonSmall.fontSize = Mathf.CeilToInt(this.fontSize / 1.5f);
+			this.gsButtonSmall.alignment = TextAnchor.MiddleCenter;
+			this.gsButtonSmall.normal.background = GUIUtl.texGuiButtonNormal;
+			this.gsButtonSmall.active.background = GUIUtl.texGuiButtonActive;
+			this.gsButtonSmall.focused.background = GUIUtl.texGuiButtonHover;
+			this.gsButtonSmall.hover.background = GUIUtl.texGuiButtonHover;
+			this.gsButtonSmall.border = new RectOffset(6, 6, 6, 6);
 			this.gsTextArea = new GUIStyle("textarea");
 			this.gsTextArea.fontSize = this.fontSize;
 			this.gsTextArea.alignment = TextAnchor.UpperLeft;
