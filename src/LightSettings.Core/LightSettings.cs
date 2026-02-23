@@ -25,7 +25,7 @@ namespace LightSettings.Koikatu {
         public static LightSettings Instance { get; private set; }
 
         public const string GUID = "starstorm.lightsettings";
-        public const string Version = "1.2.0." + BuildNumber.Version;
+        public const string Version = "1.3.0." + BuildNumber.Version;
 
         internal static Dictionary<string, byte[]> cookieDict = new Dictionary<string, byte[]>();
         internal static Dictionary<string, Texture> cookieDirectionalDict = new Dictionary<string, Texture>();
@@ -50,7 +50,7 @@ namespace LightSettings.Koikatu {
             Instance = this;
 
             IsDebug = Config.Bind("0. Advanced", "Logging", false, new ConfigDescription("Enable verbose logging for debugging purposes", null, new KKAPI.Utilities.ConfigurationManagerAttributes { IsAdvanced = true }));
-            Enabled = Config.Bind("1. General", "Enable plugin", true, new ConfigDescription("Enable/disable the plugin entirely. You need to save/reload the scene after changing this. Changes take effect on Studio restart.", null, new ConfigurationManagerAttributes { Order = 10 }));
+            Enabled = Config.Bind("0. Advanced", "Enable plugin", true, new ConfigDescription("Enable/disable the plugin entirely. You need to save/reload the scene after changing this. Changes take effect on Studio restart.", null, new ConfigurationManagerAttributes { Order = 10, IsAdvanced = true }));
             ControlMapLights = Config.Bind("1. General", "Control Map Lights", false, "Enable unified control over map lights. This causes issues in maps with multiple lights. Changes take effect on Studio restart.");
 
             CharaLightToggleType = Config.Bind("1. General", "Character light toggle", "Cramped", new ConfigDescription("How the character light on/off toggle will be handled. Changes take effect on Studio restart.", new AcceptableValueList<string>(new string[] { "None", "Cramped", "Below Vanilla" }), new ConfigurationManagerAttributes { Order = 5 }));
@@ -80,6 +80,23 @@ namespace LightSettings.Koikatu {
                         cullingMask = charaLight.cullingMask | (1 << 28),
                     };
                     SetMaxShadowRes(charaLight);
+                };
+                StudioSaveLoadApi.ObjectsCopied += (x, y) => {
+                    foreach (var kvp in y.LoadedObjects) {
+                        if (Studio.Studio.Instance.dicObjectCtrl.TryGetValue(kvp.Key, out var orig)) {
+                            if (orig is OCILight origLight) {
+                                CopyLight(origLight.light, (kvp.Value as OCILight).light);
+                            } else if (orig is OCIItem origItem) {
+                                var origLights = GetOwnLights(origItem);
+                                if (origLights.Count == 0) return;
+                                var newLights = GetOwnLights(kvp.Value as OCIItem);
+                                if (origLights.Count != newLights.Count) return;
+                                for (int i = 0; i < origLights.Count; i++) {
+                                    CopyLight(origLights[i], newLights[i]);
+                                }
+                            }
+                        }
+                    }
                 };
                 StudioSaveLoadApi.RegisterExtraBehaviour<SceneDataController>(SceneDataController.SaveID);
                 StudioSaveLoadApi.SceneSave += (x, y) => charaLightSetCountDown = 5;
@@ -417,6 +434,26 @@ namespace LightSettings.Koikatu {
                 children.AddRange(child.child);
             }
             return allLights;
+        }
+
+        private static void CopyLight(Light from, Light to) {
+            to.color = from.color;
+            to.cookie = from.cookie;
+            to.cookieSize = from.cookieSize;
+            to.cullingMask = from.cullingMask;
+            to.enabled = from.enabled;
+            to.flare = from.flare;
+            to.intensity = from.intensity;
+            to.range = from.range;
+            to.renderMode = from.renderMode;
+            to.shadowBias = from.shadowBias;
+            to.shadowCustomResolution = from.shadowCustomResolution;
+            to.shadowNearPlane = from.shadowNearPlane;
+            to.shadowNormalBias = from.shadowNormalBias;
+            to.shadowResolution = from.shadowResolution;
+            to.shadows = from.shadows;
+            to.shadowStrength = from.shadowStrength;
+            to.spotAngle = from.spotAngle;
         }
 
         internal enum SettingType {
