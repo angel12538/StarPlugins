@@ -96,12 +96,14 @@ namespace MassShaderEditor.Koikatu {
         public readonly List<HistoryItem> colHist = new List<HistoryItem>();
         public readonly List<HistoryItem> texHist = new List<HistoryItem>();
         private readonly Dictionary<int, GUIContent> dicHistContent = new Dictionary<int, GUIContent>();
-        private const int histLength = 10;
 
         internal int currentFilter = 2;
         internal string filterInput = "";
-        internal string setNameInput = "";
+        internal string setNameInputVal = "";
+        internal string setNameInputCol = "";
+        internal string setNameInputTex = "";
         internal string setShaderInput = "";
+        private string shaderSearch = "";
         private float[] setColNum = new float[]{ 1f, 1f, 1f, 1f };
         private string setColStringInputMemory = "ffffffff";
         private string setColStringInput = "ffffffff";
@@ -310,6 +312,7 @@ namespace MassShaderEditor.Koikatu {
                         onShaderSelect = (s) => { filters[2] = s; filterInput = s; };
                         CalcShaderDropSize();
                         shaderScrollPos = Vector2.zero;
+                        shaderSearch = "";
                         shaderDrop = 1;
                     }
                 }
@@ -341,24 +344,36 @@ namespace MassShaderEditor.Koikatu {
                 {
                     GUILayout.BeginHorizontal();
                     GUILayout.Label(new GUIContent(propertyText, "The name of the shader property to be edited"), newSkin.label, GUILayout.Width(commonWidth));
-                    setNameInput = GUILayout.TextField(setNameInput, newSkin.textField, GUILayout.Height(commonHeight));
-                    setName = setNameInput.Trim();
+                    switch (tab) {
+                        case SettingType.Float:
+                            setNameInputVal = GUILayout.TextField(setNameInputVal, newSkin.textField, GUILayout.Height(commonHeight));
+                            setName = setNameInputVal.Trim();
+                            break;
+                        case SettingType.Color:
+                            setNameInputCol = GUILayout.TextField(setNameInputCol, newSkin.textField, GUILayout.Height(commonHeight));
+                            setName = setNameInputCol.Trim();
+                            break;
+                        case SettingType.Texture:
+                            setNameInputTex = GUILayout.TextField(setNameInputTex, newSkin.textField, GUILayout.Height(commonHeight));
+                            setName = setNameInputTex.Trim();
+                            break;
+                    }
                     if (GUILayout.Button("▼", newSkin.button, GUILayout.ExpandWidth(false))) {
                         if ((tab == SettingType.Float && floatHist.Count > 0) || (tab == SettingType.Color && colHist.Count > 0) || (tab == SettingType.Texture && texHist.Count > 0)) {
                             onHistorySelect = (i) => {
                                 if (tab == SettingType.Float) {
                                     setName = floatHist[i].name;
-                                    setNameInput = setName;
+                                    setNameInputVal = setName;
                                     setValInputString = floatHist[i].val.ToString("0.000");
                                     if (IsDebug.Value) Log($"Restoring history item: {floatHist[i].name} to {floatHist[i].val}");
                                 } else if (tab == SettingType.Color) {
                                     setName = colHist[i].name;
-                                    setNameInput = setName;
+                                    setNameInputCol = setName;
                                     setCol = colHist[i].col.ToColor();
                                     if (IsDebug.Value) Log($"Restoring history item: {colHist[i].name} to {colHist[i].col}");
                                 } else if (tab == SettingType.Texture) {
                                     setName = texHist[i].name;
-                                    setNameInput = setName;
+                                    setNameInputTex = setName;
                                     setTex.data = texHist[i].texData;
                                     if (setTex.data != null) {
                                         var tex = new Texture2D(1, 1);
@@ -622,6 +637,7 @@ namespace MassShaderEditor.Koikatu {
                         onShaderSelect = (s) => { setShader = s; setShaderInput = s; };
                         CalcShaderDropSize();
                         shaderScrollPos = Vector2.zero;
+                        shaderSearch = "";
                         shaderDrop = 2;
                     }
                     GUILayout.EndHorizontal();
@@ -1029,6 +1045,8 @@ namespace MassShaderEditor.Koikatu {
         }
 
         private void ShaderDropFunction(int windowID) {
+            GUILayout.BeginVertical();
+            shaderSearch = GUILayout.TextField(shaderSearch, newSkin.textField, GUILayout.ExpandWidth(true));
             shaderScrollPos = GUILayout.BeginScrollView(shaderScrollPos, false, true, GUIStyle.none, newSkin.verticalScrollbar, GUILayout.Height(windowRect.height * 1.2f), GUILayout.Width(shaderDropWidth));
             var scrollBtnStyle = new GUIStyle(newSkin.button) {
                 alignment = TextAnchor.MiddleLeft
@@ -1036,7 +1054,7 @@ namespace MassShaderEditor.Koikatu {
             List<string> shaderList = new List<string>();
             shaderList.AddRange(favShaders);
             shaderList.AddRange(shaders);
-            foreach (string shader in shaderList) {
+            foreach (string shader in shaderList.Where(s => shaderSearch.Length == 0 || s.ToLower().Contains(shaderSearch.ToLower()))) {
                 GUILayout.BeginHorizontal();
                 if (GUILayout.Button(shader, scrollBtnStyle)) {
                     onShaderSelect.Invoke(shader);
@@ -1048,36 +1066,37 @@ namespace MassShaderEditor.Koikatu {
                 GUILayout.EndHorizontal();
             }
             GUILayout.EndScrollView();
+            GUILayout.EndVertical();
         }
 
         private void HistoryDropFunction(int windowID) {
             historyScrollPos = GUILayout.BeginScrollView(historyScrollPos, false, true, GUIStyle.none, newSkin.verticalScrollbar,
-                new GUILayoutOption[] { GUILayout.Height(windowRect.height * 1.2f), GUILayout.Width(historyDropWidth) });
-            var scrollBtnStyle = new GUIStyle(newSkin.button) {
-                alignment = TextAnchor.MiddleLeft
-            };
+                GUILayout.Height(windowRect.height * 1.2f), GUILayout.Width(historyDropWidth));
+
             List<HistoryItem> items = null;
             if (tab == SettingType.Float) items = floatHist;
             else if (tab == SettingType.Color) items = colHist;
             else if (tab == SettingType.Texture) items = texHist;
 
-            items.Reverse();
+            var historyContentStyle = new GUIStyle(newSkin.button) {
+                alignment = TextAnchor.MiddleLeft
+            };
+            float starHeight = items.Count > 0 
+                ? newSkin.button.CalcHeight(GetHistoryContent(items[0]), historyDropWidth) 
+                : 50; // <- Shouldn't ever appear
+
             for (int i = 0; i < items.Count; i++) {
-                HistoryItem item = items[i];
                 GUILayout.BeginHorizontal();
-                if (GUILayout.Button(GetHistoryContent(item), scrollBtnStyle)) {
+                if (GUILayout.Button(GetHistoryContent(items[i]), historyContentStyle)) {
                     onHistorySelect.Invoke(i);
                     historyDrop = false;
                 }
-                var starStyle = new GUIStyle(newSkin.button) { alignment = TextAnchor.MiddleCenter };
-                if (GUILayout.Button(new GUIContent(item.favorite ? "★" : "☆"), starStyle, GUILayout.ExpandWidth(false), GUILayout.ExpandHeight(true))) {
-                    items.Reverse();
-                    FavoriteHistoryItem(items, histLength - 1 - i, !item.favorite);
-                    items.Reverse();
+                if (GUILayout.Button(items[i].favorite ? "★" : "☆", newSkin.button, 
+                        GUILayout.ExpandWidth(false), GUILayout.Height(starHeight))) {
+                    FavoriteHistoryItem(items, i);
                 }
                 GUILayout.EndHorizontal();
             }
-            items.Reverse();
             GUILayout.EndScrollView();
         }
 
@@ -1281,7 +1300,7 @@ namespace MassShaderEditor.Koikatu {
             shaderRect.width = 1;
             List<float> widths = new List<float>();
             foreach (var shader in shaders) widths.Add(newSkin.button.CalcSize(new GUIContent(shader)).x);
-            shaderDropWidth = widths.Max() + 3 * newSkin.button.CalcSize(new GUIContent("TEST")).y;
+            shaderDropWidth = (widths.Count == 0 ? 0 : widths.Max()) + 3 * newSkin.button.CalcSize(new GUIContent("TEST")).y;
         }
 
         private void CalcHistoryDropSize() {
@@ -1477,7 +1496,7 @@ namespace MassShaderEditor.Koikatu {
             // History
             floatHist.Clear();
             var floatParts = FloatHistory.Value.Split(';');
-            for (int i = 0; i < Math.Min(floatParts.Length, histLength); i++) {
+            for (int i = 0; i < Math.Min(floatParts.Length, HistLength.Value); i++) {
                 if (floatParts[i].Length > 0) {
                     var currentParts = floatParts[i].Split(',');
                     if (currentParts.Length == 2) {
@@ -1496,7 +1515,7 @@ namespace MassShaderEditor.Koikatu {
             }
             colHist.Clear();
             var colParts = ColorHistory.Value.Split(';');
-            for (int i = 0; i < Math.Min(colParts.Length, histLength); i++) {
+            for (int i = 0; i < Math.Min(colParts.Length, HistLength.Value); i++) {
                 if (colParts[i].Length > 0) {
                     var currentParts = colParts[i].Split(',');
                     if (currentParts.Length == 5) {
@@ -1526,7 +1545,7 @@ namespace MassShaderEditor.Koikatu {
             if (File.Exists(GetDataPath())) {
                 texHist.Clear();
                 var textures = (List<HistoryItem>)ReadFromBinaryFile(GetDataPath());
-                for (int i = 0; i < Math.Min(textures.Count, histLength); i++) {
+                for (int i = 0; i < Math.Min(textures.Count, HistLength.Value); i++) {
                     texHist.Add(textures[i]);
                 }
             }
@@ -1587,44 +1606,50 @@ namespace MassShaderEditor.Koikatu {
         }
 
         private void HistoryAppend(string name, float? val, Color? col, ScaledTex tex) {
-            int firstNonFav;
             if (val != null) {
-                if (GetFirstNonFav(out firstNonFav, floatHist)) {
-                    var last = floatHist[firstNonFav];
-                    if ((last.val == val) && (last.name == name)) return;
+                var tmpHist = floatHist.Where(x => x.favorite).ToList();
+                if (tmpHist.Any(x => x.name == name && x.val == val) ||
+                    (floatHist.FirstOrDefault(x => !x.favorite) is HistoryItem firstNonFav &&
+                    firstNonFav.name == name && firstNonFav.val == val)
+                ) {
+                    return;
                 }
-                if (floatHist.Count == histLength) {
-                    floatHist.RemoveAt(0);
-                    firstNonFav--;
-                }
-                floatHist.Insert(firstNonFav + 1, new HistoryItem { name = name, val = (float)val });
+                tmpHist.Add(new HistoryItem { name = name, val = (float)val });
+                tmpHist.AddRange(floatHist.Where(x => !x.favorite).Take(HistLength.Value - tmpHist.Count));
+                floatHist.Clear();
+                floatHist.AddRange(tmpHist);
             }
             if (col != null && col is Color colval) {
-                if (GetFirstNonFav(out firstNonFav, colHist)) {
-                    var last = colHist[firstNonFav];
-                    if (colval.Matches(last.col.ToColor()) && (last.name == name)) return;
+                var colArray = colval.ToArray();
+                var tmpHist = colHist.Where(x => x.favorite).ToList();
+                if (tmpHist.Any(x => x.name == name && x.col.Matches(colArray)) ||
+                    (colHist.FirstOrDefault(x => !x.favorite) is HistoryItem firstNonFav &&
+                    firstNonFav.name == name && firstNonFav.col.Matches(colArray))
+                ) {
+                    return;
                 }
-                if (colHist.Count == histLength) {
-                    colHist.RemoveAt(0);
-                    firstNonFav--;
-                }
-                colHist.Insert(firstNonFav + 1, new HistoryItem { name = name, col = colval.ToArray() });
+                tmpHist.Add(new HistoryItem { name = name, col = colArray });
+                tmpHist.AddRange(colHist.Where(x => !x.favorite).Take(HistLength.Value - tmpHist.Count));
+                colHist.Clear();
+                colHist.AddRange(tmpHist);
             }
             if (tex != null) {
-                if (GetFirstNonFav(out firstNonFav, texHist)) {
-                    var last = texHist[firstNonFav];
-                    if ((last.texData?.GetHashCode() == tex.data?.GetHashCode()) && (last.name == name)) return;
+                var tmpHist = texHist.Where(x => x.favorite).ToList();
+                if (tmpHist.Any(x => x.name == name && x.texData?.GetHashCode() == tex.data?.GetHashCode()) ||
+                    (texHist.FirstOrDefault(x => !x.favorite) is HistoryItem firstNonFav &&
+                    firstNonFav.name == name && firstNonFav.texData?.GetHashCode() == tex.data?.GetHashCode())
+                ) {
+                    return;
                 }
-                if (texHist.Count == histLength) {
-                    texHist.RemoveAt(0);
-                    firstNonFav--;
-                }
-                texHist.Insert(firstNonFav + 1, new HistoryItem {
+                tmpHist.Add(new HistoryItem {
                     name = name,
                     texData = setTexAffectTex ? tex.data : null,
                     texScale = setTexAffectDims ? tex.scale : null,
                     texOffset = setTexAffectDims ? tex.offset : null
                 });
+                tmpHist.AddRange(texHist.Where(x => !x.favorite).Take(HistLength.Value - tmpHist.Count));
+                texHist.Clear();
+                texHist.AddRange(tmpHist);
             }
             SaveData();
             dicHistContent.Clear();
@@ -1652,49 +1677,27 @@ namespace MassShaderEditor.Koikatu {
         }
 
         private void FilterAppend() {
-            if (!favRendererFilters.Contains(filters[0]) && !rendererFilterHist.Contains(filters[0]) && filters[0] != "" && favRendererFilters.Count < histLength) {
-                if (favRendererFilters.Count + rendererFilterHist.Count >= histLength) {
+            if (!favRendererFilters.Contains(filters[0]) && !rendererFilterHist.Contains(filters[0]) && filters[0] != "" && favRendererFilters.Count < HistLength.Value) {
+                if (favRendererFilters.Count + rendererFilterHist.Count >= HistLength.Value) {
                     rendererFilterHist.Insert(0, filters[0]);
                     rendererFilterHist.RemoveAt(rendererFilterHist.Count - 1);
                 } else rendererFilterHist.Insert(0, filters[0]);
             }
-            if (!favMaterialFilters.Contains(filters[1]) && !materialFilterHist.Contains(filters[1]) && filters[1] != "" && favMaterialFilters.Count < histLength) {
-                if (favMaterialFilters.Count + materialFilterHist.Count >= histLength) {
+            if (!favMaterialFilters.Contains(filters[1]) && !materialFilterHist.Contains(filters[1]) && filters[1] != "" && favMaterialFilters.Count < HistLength.Value) {
+                if (favMaterialFilters.Count + materialFilterHist.Count >= HistLength.Value) {
                     materialFilterHist.Insert(0, filters[1]);
                     materialFilterHist.RemoveAt(materialFilterHist.Count - 1);
                 } else materialFilterHist.Insert(0, filters[1]);
             }
         }
 
-        private void FavoriteHistoryItem(List<HistoryItem> _history, int _idx, bool _val) {
-            GetFirstNonFav(out int firstNonFav, _history);
-            if (firstNonFav == _idx || (firstNonFav == _idx - 1)) {
-                _history[_idx].favorite = _val;
-                SaveData();
-                return;
-            }
-            var item = _history[_idx];
-            item.favorite = _val;
-            _history.RemoveAt(_idx);
-            GetFirstNonFav(out firstNonFav, _history);
-            _history.Insert(firstNonFav + 1, item);
+        private void FavoriteHistoryItem(List<HistoryItem> _history, int _idx) {
+            _history[_idx].favorite = !_history[_idx].favorite;
+            var _history_tmp = _history.Where(x => x.favorite).ToList();
+            _history_tmp.AddRange(_history.Where(x => !x.favorite));
+            _history.Clear();
+            _history.AddRange(_history_tmp);
             SaveData();
-        }
-
-        private bool GetFirstNonFav(out int _firstNonFav, List<HistoryItem> _history) {
-            if (_history.Count == 0) {
-                _firstNonFav = -1;
-                return false;
-            }
-            _firstNonFav = _history.Count - 1;
-            while (true) {
-                if (_history[_firstNonFav].favorite) {
-                    _firstNonFav--;
-                    if (_firstNonFav < 0) return false;
-                    else continue;
-                }
-                return true;
-            }
         }
 
         private string GetDataPath() {

@@ -19,19 +19,31 @@ namespace MassShaderEditor.Koikatu {
             HookPatch.ConditionalHooks.UnregisterHooks();
         }
 
-        private static void SetName(MassShaderEditor MSE, MassShaderEditor.SettingType type, string name) {
-            if (MSE.IsDebug.Value) MSE.Log($"Property name set: {name.Replace(':', ' ').Replace('*', ' ').Trim()}");
+        private static void SetName(MassShaderEditor.SettingType type, string name) {
+            var MSE = MassShaderEditor.Instance;
+            if (MSE.IsDebug.Value) MSE.Log($"{type} name set: {name.Replace(':', ' ').Replace('*', ' ').Trim()}");
             MSE.tab = type;
             MSE.setName = name.Replace(':', ' ').Replace('*', ' ').Trim();
-            MSE.setNameInput = MSE.setName;
+            switch (type) {
+                case MassShaderEditor.SettingType.Float:
+                    MSE.setNameInputVal = MSE.setName;
+                    break;
+                case MassShaderEditor.SettingType.Color:
+                    MSE.setNameInputCol = MSE.setName;
+                    break;
+                case MassShaderEditor.SettingType.Texture:
+                    MSE.setNameInputTex = MSE.setName;
+                    break;
+            }
         }
 
-        private static void SetFilter(MassShaderEditor MSE, string filter, int type) {
+        private static void SetFilter(string filter, int type) {
+            var MSE = MassShaderEditor.Instance;
             if (MSE.IsDebug.Value) MSE.Log($"Shader name to be autofilled: {filter}");
             if ((Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift)) && type == 2) {
                 MSE.tab = MassShaderEditor.SettingType.Shader;
                 MSE.setShader = filter.Trim();
-                MSE.setShaderInput = filter.Trim();
+                MSE.setShaderInput = MSE.setShader;
             } else {
                 MSE.currentFilter = type;
                 MSE.filters[type] = filter.Trim();
@@ -58,7 +70,7 @@ namespace MassShaderEditor.Koikatu {
             [HarmonyPatch(typeof(MaterialEditorAPI.MaterialEditorUI), "PopulateList")]
             private static void AddClickableNames() {
                 if (!buttonsMade) {
-                    var MSE = (Object.FindObjectOfType(typeof(MassShaderEditor)) as MassShaderEditor);
+                    var MSE = MassShaderEditor.Instance;
                     GameObject content = GameObject.Find("BepInEx_Manager");
                     foreach (Transform child in content.transform.GetComponentsInChildren<Transform>())
                         if (child.name == "MaterialEditorWindow") {content = child.gameObject; break; }
@@ -79,27 +91,27 @@ namespace MassShaderEditor.Koikatu {
                         var btn = txt.gameObject.AddComponent<Button>();
                         switch (txt.gameObject.name) {
                             case "FloatLabel":
-                                btn.onClick.AddListener(() => SetName(MSE, MassShaderEditor.SettingType.Float, txt.text));
+                                btn.onClick.AddListener(() => SetName(MassShaderEditor.SettingType.Float, txt.text));
                                 break;
                             case "ColorLabel":
-                                btn.onClick.AddListener(() => SetName(MSE, MassShaderEditor.SettingType.Color, txt.text));
+                                btn.onClick.AddListener(() => SetName(MassShaderEditor.SettingType.Color, txt.text));
                                 break;
                             case "TextureLabel":
-                                btn.onClick.AddListener(() => SetName(MSE, MassShaderEditor.SettingType.Texture, txt.text));
+                                btn.onClick.AddListener(() => SetName(MassShaderEditor.SettingType.Texture, txt.text));
                                 break;
                             case "RendererText":
-                                btn.onClick.AddListener(() => SetFilter(MSE, txt.text, 0));
+                                btn.onClick.AddListener(() => SetFilter(txt.text, 0));
                                 break;
                             case "MaterialText":
-                                btn.onClick.AddListener(() => SetFilter(MSE, txt.text, 1));
+                                btn.onClick.AddListener(() => SetFilter(txt.text, 1));
                                 break;
                             case "ShaderLabel":
                                 GameObject shaderDropdown = null;
                                 foreach (Transform tr in txt.transform.parent.GetComponentsInChildren<Transform>(true)) if (tr.name == "ShaderDropdown") { shaderDropdown = tr.gameObject; break; }
-                                btn.onClick.AddListener(() => SetFilter(MSE, shaderDropdown.GetComponentInChildren<Text>().text, 2));
+                                btn.onClick.AddListener(() => SetFilter(shaderDropdown.GetComponentInChildren<Text>().text, 2));
                                 break;
                             case "ShaderRenderQueueLabel":
-                                btn.onClick.AddListener(() => SetName(MSE, MassShaderEditor.SettingType.Float, "Render Queue"));
+                                btn.onClick.AddListener(() => SetName(MassShaderEditor.SettingType.Float, "Render Queue"));
                                 break;
                             case "OffsetScaleLabel":
                             case "OffsetXText":
@@ -124,7 +136,7 @@ namespace MassShaderEditor.Koikatu {
                                 });
                                 break;
                             case "KeywordLabel":
-                                btn.onClick.AddListener(() => SetName(MSE, MassShaderEditor.SettingType.Float, txt.text));
+                                btn.onClick.AddListener(() => SetName(MassShaderEditor.SettingType.Float, txt.text));
                                 break;
                         }
                     }
@@ -136,7 +148,7 @@ namespace MassShaderEditor.Koikatu {
             [HarmonyPostfix]
             [HarmonyPatch(typeof(Studio.ColorPalette), "Setup")]
             private static void ColorPaletteAfterSetup(string winTitle) {
-                var MSE = (Object.FindObjectOfType(typeof(MassShaderEditor)) as MassShaderEditor);
+                var MSE = MassShaderEditor.Instance;
                 if (winTitle != MSE.pickerName) MSE.isPicker = false;
             }
 
@@ -144,14 +156,14 @@ namespace MassShaderEditor.Koikatu {
             [HarmonyPostfix]
             [HarmonyPatch(typeof(Studio.ColorPalette), "Close")]
             private static void ColorPaletteAfterClose() {
-                (Object.FindObjectOfType(typeof(MassShaderEditor)) as MassShaderEditor).isPicker = false;
+                MassShaderEditor.Instance.isPicker = false;
             }
 
             // Keeps track of the current tab while in maker
             [HarmonyPostfix]
             [HarmonyPatch(typeof(CustomChangeMainMenu), "ChangeWindowSetting")]
             private static void CustomChangeMainMenuAfterChangeWindowSetting(int no) {
-                (Object.FindObjectOfType(typeof(MassShaderEditor)) as MassShaderEditor).makerTabID = no;
+                MassShaderEditor.Instance.makerTabID = no;
             }
         }
 
@@ -159,8 +171,7 @@ namespace MassShaderEditor.Koikatu {
             private static Harmony _harmony;
 
             public static void SetupHooks() {
-                var MSE = (Object.FindObjectOfType(typeof(MassShaderEditor)) as MassShaderEditor);
-
+                var MSE = MassShaderEditor.Instance;
                 if (MSE.IsDebug.Value) MSE.Log("Attempting to patch timeline buttons...");
                 if (typeof(MaterialEditorAPI.MaterialEditorUI).GetMethod("SelectInterpolableButtonOnClick", BindingFlags.NonPublic | BindingFlags.Instance) != null) {
                     _harmony = Harmony.CreateAndPatchAll(typeof(HookPatch.ConditionalHooks), null);
@@ -177,15 +188,15 @@ namespace MassShaderEditor.Koikatu {
             [HarmonyPostfix]
             [HarmonyPatch(typeof(MaterialEditorAPI.MaterialEditorUI), "SelectInterpolableButtonOnClick")]
             private static void FillFieldsOnClick(GameObject go, RowItemType rowType, string propertyName, string materialName) {
-                var MSE = (Object.FindObjectOfType(typeof(MassShaderEditor)) as MassShaderEditor);
-                if (rowType == RowItemType.FloatProperty) SetName(MSE, MassShaderEditor.SettingType.Float, propertyName);
-                if (rowType == RowItemType.ColorProperty) SetName(MSE, MassShaderEditor.SettingType.Color, propertyName);
-                if (rowType == RowItemType.TextureProperty) SetName(MSE, MassShaderEditor.SettingType.Texture, propertyName);
+                var MSE = MassShaderEditor.Instance;
+                if (rowType == RowItemType.FloatProperty) SetName(MassShaderEditor.SettingType.Float, propertyName);
+                if (rowType == RowItemType.ColorProperty) SetName(MassShaderEditor.SettingType.Color, propertyName);
+                if (rowType == RowItemType.TextureProperty) SetName(MassShaderEditor.SettingType.Texture, propertyName);
                 if (rowType == RowItemType.Shader)
                     foreach (var rend in GetRendererList(go))
                         foreach (var mat in GetMaterials(go, rend))
                             if (mat.NameFormatted() == materialName)
-                                SetFilter(MSE, mat.shader.NameFormatted(), 2);
+                                SetFilter(mat.shader.NameFormatted(), 2);
             }
         }
 

@@ -1,22 +1,23 @@
 ﻿using BepInEx;
 using BepInEx.Configuration;
+using ChaCustom;
+using Illusion.Extensions;
 using KK_Plugins.MaterialEditor;
+using KKAPI.Utilities;
+using Studio;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using UnityEngine;
 using static KK_Plugins.MaterialEditor.MaterialEditorCharaController;
 using static MaterialEditorAPI.MaterialAPI;
-using Studio;
-using ChaCustom;
-using System;
-using System.Linq;
-using System.Collections.Generic;
-using UnityEngine;
-using KKAPI.Utilities;
-using Illusion.Extensions;
 
 [assembly: System.Reflection.AssemblyFileVersion(MassShaderEditor.Koikatu.MassShaderEditor.Version)]
 
 namespace MassShaderEditor.Koikatu {
     [BepInDependency(KKAPI.KoikatuAPI.GUID)]
     [BepInDependency(MaterialEditorPlugin.PluginGUID, MaterialEditorPlugin.PluginVersion)]
+    [BepInDependency(AccMover.AccMover.GUID, BepInDependency.DependencyFlags.SoftDependency)]
     [BepInProcess(KKAPI.KoikatuAPI.StudioProcessName)]
     [BepInProcess(KKAPI.KoikatuAPI.GameProcessName)]
 #if KK
@@ -28,12 +29,13 @@ namespace MassShaderEditor.Koikatu {
 	/// </info>
     public partial class MassShaderEditor : BaseUnityPlugin {
         public const string GUID = "starstorm.massshadereditor";
-        public const string Version = "1.4.1." + BuildNumber.Version;
+        public const string Version = "1.5.0." + BuildNumber.Version;
 
         // General
         public ConfigEntry<float> UIScale { get; private set; }
         public ConfigEntry<bool> ShowTooltips { get; private set; }
         public ConfigEntry<bool> SaveTextures { get; private set; }
+        public ConfigEntry<int> HistLength { get; private set; }
 
         // Studio options
         public ConfigEntry<bool> DiveFolders { get; private set; }
@@ -70,22 +72,25 @@ namespace MassShaderEditor.Koikatu {
         private ConfigEntry<string> FavRendererFilters { get; set; }
         private ConfigEntry<string> FavMaterialFilters { get; set; }
 
+        public static MassShaderEditor Instance { get; private set; }
+
         private Studio.Studio studio;
         private bool inited = false;
         private bool scaled = false;
         private SceneController controller;
         private System.Random rand = new System.Random();
-
         private List<string> shaders;
-
         internal int makerTabID = 0;
         private CustomChangeMainMenu makerMenu;
 
         private void Awake() {
+            Instance = this;
+
             UIScale = Config.Bind("General", "UI Scale", 1.5f, new ConfigDescription("Can also be set via the built-in settings panel", new AcceptableValueRange<float>(1f, maxScale), null));
             UIScale.SettingChanged += (x, y) => scaled = false;
             ShowTooltips = Config.Bind("General", "Show tooltips", true, "");
             SaveTextures = Config.Bind("General", "Save textures", false, "Whether to save texture edit history to disk. May slow down the game when editing lots of big textures.");
+            HistLength = Config.Bind("General", "History Length", 10, new ConfigDescription("How many items to keep around in the edit history", new AcceptableValueRange<int>(5, 100)));
             AffectMiscBodyParts = Config.Bind("General", "Affect misc body parts", false, new ConfigDescription(affectMiscBodyPartsText, null, null));
 
             DiveFolders = Config.Bind("Studio", "Dive folders", false, new ConfigDescription(diveFoldersText, null, null));
@@ -463,10 +468,16 @@ namespace MassShaderEditor.Koikatu {
                 if (MakerGetType(out ObjectType type)) {
                     if (setReset && _value is ScaledTex) MaterialEditorAPI.MaterialEditorPluginBase.Logger.LogMessage("Save and reload character or change outfits to refresh textures.");
                     var chaCtrl = KKAPI.Maker.MakerAPI.GetCharacterControl();
-                    int slot = 0;
-                    if (type == ObjectType.Hair) slot = makerMenu.ccHairMenu.GetSelectIndex();
-                    if (type == ObjectType.Clothing) slot = makerMenu.ccClothesMenu.GetSelectIndex();
-                    if (type == ObjectType.Accessory) slot = makerMenu.ccAcsMenu.GetSelectIndex();
+                    List<int> slots = new List<int> {};
+                    if (type == ObjectType.Hair) slots.Add(makerMenu.ccHairMenu.GetSelectIndex());
+                    if (type == ObjectType.Clothing) slots.Add(makerMenu.ccClothesMenu.GetSelectIndex());
+                    if (type == ObjectType.Accessory) {
+                        if (Compatibility.accMoverPresence == 2)
+                            foreach (var kvp in Compatibility.AccMoverSelects())
+                                slots.Add(kvp.Key);
+                        else
+                            slots.Add(makerMenu.ccAcsMenu.GetSelectIndex());
+                    }
 
                     Predicate<Material> matFilter = (x) => true;
                     Predicate<Renderer> rendFilter = (x) => true;
@@ -476,8 +487,12 @@ namespace MassShaderEditor.Koikatu {
                     } else if (makerTabID == 1) {
                         rendFilter = (Renderer x) => x.NameFormatted() == "o_body_a";
                     }
-                    
-                    bool result = SetCharaProperties(chaCtrl.GetController(), null, slot, type, _value, matFilter, rendFilter);
+
+                    MaterialEditorCharaController MEChaCtrl = chaCtrl.GetController();
+                    bool result = SetCharaProperties(MEChaCtrl, null, slots[0], type, _value, matFilter, rendFilter);
+                    if (slots.Count > 1)
+                        for (int i = 1; i < slots.Count; i++)
+                            SetCharaProperties(MEChaCtrl, null, slots[i], type, _value, matFilter, rendFilter);
 
                     if (MaterialEditorAPI.MaterialEditorUI.MaterialEditorWindow.gameObject.activeSelf) MEMaker.Instance.RefreshUI();
 
@@ -1216,6 +1231,8 @@ namespace MassShaderEditor.Koikatu {
                     Logger.LogError(data); return;
                 case 4:
                     Logger.LogFatal(data); return;
+                case 5:
+                    Logger.LogMessage(data); return;
                 default: return;
             }
         }

@@ -22,6 +22,9 @@
     <PackageReference Include="IllusionModdingAPI.KKAPI" Version="1.36.0" />
   </ItemGroup>
   <ItemGroup>
+    <Reference Include="AccMover.Koikatu">
+      <HintPath>..\..\lib\AccMover.Koikatu.dll</HintPath>
+    </Reference>
     <Reference Include="KKAPI">
       <HintPath>..\..\lib\KKAPI.dll</HintPath>
     </Reference>

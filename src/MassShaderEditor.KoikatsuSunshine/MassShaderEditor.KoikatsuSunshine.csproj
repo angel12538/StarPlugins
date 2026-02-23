@@ -27,6 +27,9 @@
     <PackageReference Include="IllusionModdingAPI.KKSAPI" Version="1.36.0" />
   </ItemGroup>
   <ItemGroup>
+    <Reference Include="AccMover.KoikatsuSunshine">
+      <HintPath>..\..\lib\AccMover.KoikatsuSunshine.dll</HintPath>
+    </Reference>
     <Reference Include="KKSAPI">
       <HintPath>..\..\lib\KKSAPI.dll</HintPath>
     </Reference>
