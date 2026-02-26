@@ -1,28 +1,53 @@
 ﻿using System;
 using ChaCustom;
 using UnityEngine;
+using System.Linq;
 using UnityEngine.UI;
 using System.Collections;
+using System.Collections.Generic;
+using TMPro;
 
 namespace AccMover {
     internal abstract class SelectorBase : MonoBehaviour {
         protected int Slot { get; set; } = 0;
         protected Image Image { get; set; }
 
+        protected int waitFramesFirst = 1;
+        protected int waitFramesSecond = 1;
+
         protected abstract void HandleClick(bool newVal);
+
+        protected abstract void Select();
+
+        protected abstract void Deselect();
+
+        protected IEnumerator UpdateImageColor() {
+            for (int i = 0; i < waitFramesFirst; i++) yield return null;
+            Image.OnDisable();
+            Image.OnEnable();
+            for (int i = 0; i < waitFramesSecond; i++) yield return null;
+            Image.OnDisable();
+            Image.OnEnable();
+        }
     }
     
-    // Selector for accessory movement within an outfit
+    // Selector for accessory movement between accessory slots
     internal class SelectorAccMove : SelectorBase {
+        private static readonly Dictionary<int, SelectorAccMove> accMoveSelectors = new Dictionary<int, SelectorAccMove>();
+
         protected static Color defCol = Color.clear;
         protected static Color inSetCol = Color.clear;
         protected static int prevSel = 0;
 
-        private static int iterationIndex = 0;
-
         private void Start() {
+            waitFramesFirst = 5;
+            waitFramesSecond = 7;
+
             if (int.TryParse(transform.parent?.parent?.name.Replace("kind", ""), out int parsedSlot)) {
                 Slot = parsedSlot;
+                accMoveSelectors.Add(Slot, this);
+            } else {
+                throw new EntryPointNotFoundException("Couldn't parse slot number for SelectorAccMove!");
             }
 
             Image = gameObject.GetComponent<Image>();
@@ -33,30 +58,26 @@ namespace AccMover {
             }
 
             var tgl = transform.parent.gameObject.GetComponent<Toggle>();
-            tgl.onValueChanged.AddListener(newVal => {
-                HandleClick(newVal);
-            });
+            tgl.onValueChanged.AddListener(HandleClick);
+
+            gameObject.transform.parent.parent.GetChild(0).GetChild(0)
+                .GetComponent<TextMeshProUGUI>().text = Slot.ToString("00");
         }
 
         private void Update() {
-            if (Slot == 0) {
-                iterationIndex++;
-                if (iterationIndex > AccMover._cvsAccessoryChange.accessory.parts.Length / 5 + 1) {
-                    iterationIndex = 0;
-                }
-            }
-
             if (Image != null) {
-                Color prevCol = Image.color;
-                if (AccMover.selectedCopyMove.Contains(Slot)) {
-                    Image.color = AccMover._cvsAccessoryChange.selSrc == Slot ? defCol : inSetCol;
-                } else {
+                if (!AccMover.selectedCopyMove.Contains(Slot)) {
+                    if (Image.color == Color.clear) return;
                     Image.color = Color.clear;
+                } else if (AccMover._cvsAccessoryChange.selSrc == Slot && Image.color != defCol) {
+                    Image.color = defCol;
+                } else if (AccMover._cvsAccessoryChange.selSrc != Slot && Image.color != inSetCol) {
+                    Image.color = inSetCol;
+                } else {
+                    return;
                 }
-                if (iterationIndex == Slot / 5) {
-                    Image.OnDisable();
-                    Image.OnEnable();
-                }
+
+                StartCoroutine(UpdateImageColor());
             }
         }
 
@@ -70,53 +91,93 @@ namespace AccMover {
             IEnumerator UpdateSelection() {
                 yield return KKAPI.Utilities.CoroutineUtils.WaitForEndOfFrame;
                 if (Event.current.shift) {
-                    for (int i = Math.Min(Slot, prevSel); i <= Math.Max(Slot, prevSel); i++) {
-                        if (!AccMover.selectedCopyMove.Contains(i)) AccMover.selectedCopyMove.Add(i);
-                    }
                     AccMover._cvsAccessoryChange.selSrc = Slot;
+                    for (int i = Math.Min(Slot, prevSel); i <= Math.Max(Slot, prevSel); i++)
+                        if (!AccMover.selectedCopyMove.Contains(i))
+                            accMoveSelectors[i].Select();
                 } else if (Event.current.control) {
                     if (AccMover.selectedCopyMove.Contains(Slot)) {
                         if (AccMover.selectedCopyMove.Count > 1) {
-                            AccMover.selectedCopyMove.Remove(Slot);
                             if (prevSel == Slot) {
+                                // Get a "random" new primary selected element
                                 var iter = AccMover.selectedCopyMove.GetEnumerator();
                                 iter.MoveNext();
                                 AccMover._cvsAccessoryChange.selSrc = iter.Current;
                             } else {
                                 AccMover._cvsAccessoryChange.selSrc = prevSel;
                             }
+
+                            Deselect();
                         }
                     } else {
-                        if (!AccMover.selectedCopyMove.Contains(Slot)) AccMover.selectedCopyMove.Add(Slot);
                         AccMover._cvsAccessoryChange.selSrc = Slot;
+                        if (!AccMover.selectedCopyMove.Contains(Slot))
+                            Select();
                     }
                 } else {
-                    AccMover.selectedCopyMove.Clear();
-                    AccMover.selectedCopyMove.Add(Slot);
+                    foreach (int i in AccMover.selectedCopyMove.ToList())
+                        accMoveSelectors[i].Deselect();
+                    Select();
                 }
                 prevSel = AccMover._cvsAccessoryChange.selSrc;
+            }
+        }
+
+        protected override void Select() {
+            if (AccMover.selectedCopyMove.Add(Slot)) {
+                Image.color = AccMover._cvsAccessoryChange.selSrc == Slot ? defCol : inSetCol;
+                StartCoroutine(UpdateImageColor());
+            }
+        }
+
+        protected override void Deselect() {
+            if (AccMover.selectedCopyMove.Remove(Slot)) {
+                Image.color = Color.clear;
+                StartCoroutine(UpdateImageColor());
             }
         }
     }
 
     // Selector for accessory movement in physical space
     internal class SelectorAccTransform : SelectorBase {
+        private static readonly Dictionary<int, SelectorAccTransform> accTransformSelectors = new Dictionary<int, SelectorAccTransform>();
+        private static readonly Color prevSelCol = new Color(1, 0, 0.5f);
+
         protected static Color defCol = Color.clear;
         protected static Color inSetCol = Color.clear;
         protected static int prevSel = 1;
+
+        private static bool _isCopy = false;
+        internal static bool IsCopy {
+            get { return _isCopy; }
+            set { 
+                _isCopy = value;
+                if (value)
+                    foreach (var i in AccMover.selectedTransform.ToList())
+                        accTransformSelectors[i].Deselect();
+            }
+        }
+        private static bool _isTransfer = false;
+        internal static bool IsTransfer {
+            get { return _isTransfer; }
+            set {
+                _isTransfer = value;
+                if (value)
+                    foreach (var i in AccMover.selectedTransform.ToList())
+                        accTransformSelectors[i].Deselect();
+            }
+        }
 
         private Toggle.ToggleEvent storedEvent;
         private Toggle.ToggleEvent selfEvent;
         private Toggle tgl;
 
-        internal static bool isCopy = false;
-        internal static bool isTransfer = false;
-
-        private static readonly Color prevSelCol = new Color(1, 0, 0.5f);
-
         private void Start() {
             if (int.TryParse(gameObject.name.Replace("tglSlot", ""), out int parsedSlot)) {
                 Slot = parsedSlot;
+                accTransformSelectors.Add(Slot, this);
+            } else {
+                throw new EntryPointNotFoundException("Couldn't parse slot number for SelectorAccTransform!");
             }
 
             Image = gameObject.transform.GetChild(0).GetComponent<Image>();
@@ -124,60 +185,78 @@ namespace AccMover {
             inSetCol = Color.magenta;
 
             tgl = gameObject.GetComponent<Toggle>();
+
             storedEvent = tgl.onValueChanged;
             storedEvent.AddListener(newVal => {
                 if (!newVal) return;
-                AccMover.selectedTransform.Clear();
-                AccMover.selectedTransform.Add(Slot);
+                foreach (int i in AccMover.selectedTransform.ToList())
+                    accTransformSelectors[i].Deselect();
+                Select();
                 prevSel = Slot;
             });
+
             selfEvent = new Toggle.ToggleEvent();
-            selfEvent.AddListener(newVal => {
-                HandleClick(newVal);
-            });
+            selfEvent.AddListener(HandleClick);
         }
 
         private void Update() {
-            if ((Event.current.shift || Event.current.control) && tgl.onValueChanged != selfEvent && !isCopy && !isTransfer) {
+            if ((Event.current.shift || Event.current.control) && tgl.onValueChanged != selfEvent && !IsCopy && !IsTransfer) {
                 tgl.onValueChanged = selfEvent;
-            } else if ((isCopy || isTransfer) || (!Event.current.shift && !Event.current.control && tgl.onValueChanged != storedEvent)) {
+            } else if ((IsCopy || IsTransfer) || (!Event.current.shift && !Event.current.control && tgl.onValueChanged != storedEvent)) {
                 tgl.onValueChanged = storedEvent;
             }
 
             if (Image != null) {
-                Color prevCol = Image.color;
-                Image.color = (
-                    AccMover.selectedTransform.Contains(Slot) &&
-                    Singleton<CustomBase>.Instance.selectSlot + 1 != Slot &&
-                    !isCopy && !isTransfer
-                ) ? (prevSel == Slot ? prevSelCol : inSetCol) : defCol;
-                if (prevCol != Image.color) {
-                    Image.OnDisable();
-                    Image.OnEnable();
+                if (!AccMover.selectedTransform.Contains(Slot)) {
+                    if (Image.color == defCol) return;
+                    Image.color = defCol;
+                } else if (prevSel == Slot && Image.color != prevSelCol) {
+                    Image.color = prevSelCol;
+                } else if (prevSel != Slot && Image.color != inSetCol) {
+                    Image.color = inSetCol;
+                } else {
+                    return;
                 }
+
+                StartCoroutine(UpdateImageColor());
             }
         }
 
         protected override void HandleClick(bool newVal) {
             if (!newVal) return;
-            int selectSlot = Singleton<ChaCustom.CustomBase>.Instance.selectSlot;
+            int selectSlot = Singleton<CustomBase>.Instance.selectSlot;
             if (selectSlot == Slot - 1) return;
+
             transform.parent.GetChild(selectSlot).GetComponent<Toggle>().isOn = true;
             if (Event.current.control) {
-                if (selectSlot != Slot - 1 && AccMover.selectedTransform.Contains(Slot)) {
-                    AccMover.selectedTransform.Remove(Slot);
+                if (AccMover.selectedTransform.Contains(Slot)) {
                     if (Slot == prevSel) {
-                        prevSel = selectSlot;
+                        prevSel = selectSlot + 1;
                     }
+                    Deselect();
                 } else {
-                    AccMover.selectedTransform.Add(Slot);
                     prevSel = Slot;
+                    Select();
                 }
             } else if (Event.current.shift) {
-                for (int i = Math.Min(Slot, prevSel); i <= Math.Max(Slot, prevSel); i++) {
-                    AccMover.selectedTransform.Add(i);
-                }
+                int prevPrevSel = prevSel;
                 prevSel = Slot;
+                for (int i = Math.Min(Slot, prevPrevSel); i <= Math.Max(Slot, prevPrevSel); i++)
+                    accTransformSelectors[i].Select();
+            }
+        }
+
+        protected override void Select() {
+            if (AccMover.selectedTransform.Add(Slot)) {
+                Image.color = prevSel == Slot ? prevSelCol : inSetCol;
+                StartCoroutine(UpdateImageColor());
+            }
+        }
+
+        protected override void Deselect() {
+            if (AccMover.selectedTransform.Remove(Slot)) {
+                Image.color = defCol;
+                StartCoroutine(UpdateImageColor());
             }
         }
     }

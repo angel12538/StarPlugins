@@ -8,8 +8,8 @@ using UnityEngine.UI;
 using KKAPI.Utilities;
 using System.Collections;
 using BepInEx.Configuration;
-using System.Collections.Generic;
 using KK_Plugins.MaterialEditor;
+using System.Collections.Generic;
 
 [assembly: System.Reflection.AssemblyFileVersion(AccMover.AccMover.Version)]
 
@@ -29,7 +29,7 @@ namespace AccMover {
 	/// </info>
     public class AccMover : BaseUnityPlugin {
         public const string GUID = "starstorm.accmover";
-        public const string Version = "1.2.1." + BuildNumber.Version;
+        public const string Version = "1.3.0." + BuildNumber.Version;
 
         public static AccMover Instance { get; private set; }
 
@@ -170,8 +170,8 @@ namespace AccMover {
                 var tglCopy = _cvsAccessoryCopy.transform.parent.GetComponent<Toggle>();
                 var tglTransfer = _cvsAccessoryChange.transform.parent.GetComponent<Toggle>();
 
-                tglCopy.onValueChanged.AddListener(active => SelectorAccTransform.isCopy = active);
-                tglTransfer.onValueChanged.AddListener(active => SelectorAccTransform.isTransfer = active);
+                tglCopy.onValueChanged.AddListener(active => SelectorAccTransform.IsCopy = active);
+                tglTransfer.onValueChanged.AddListener(active => SelectorAccTransform.IsTransfer = active);
             }
 
             // Setup copy dropdown
@@ -290,6 +290,15 @@ namespace AccMover {
                         preserveTransforms = newVal;
                     });
                 }
+
+#pragma warning disable CS0612
+                KKAPI.Maker.AccessoriesApi.MakerAccSlotAdded += (x, y) => {
+                    y.CvsAccessory.transform.Find("Scroll View/Viewport/Content/tglPreserveTransform")
+                    .GetComponentInChildren<Toggle>().onValueChanged.AddListener((newVal) => {
+                        preserveTransforms = newVal;
+                    });
+                };
+#pragma warning restore CS0612
             }
         }
 
@@ -418,6 +427,17 @@ namespace AccMover {
             foreach (int i in dicMovement.Keys) {
                 if (HookPatch.Conditionals.A12) HookPatch.Conditionals.HandleA12After(i, dicMovement);
             }
+        }
+
+        /// <summary>
+        /// Returns the currently selected accessories in no particular order.
+        /// </summary>
+        /// <returns></returns>
+        public static IEnumerable<KeyValuePair<int, CvsAccessory>> SelectedAccs() {
+            var iter = selectedTransform.GetEnumerator();
+            while (iter.MoveNext())
+                yield return new KeyValuePair<int, CvsAccessory>(
+                    iter.Current - 1, _cvsAccessoryChange.cmpAcsChangeSlot.cvsAccessory[iter.Current - 1]);
         }
 
         internal void Log(object data, int level = 0) {
