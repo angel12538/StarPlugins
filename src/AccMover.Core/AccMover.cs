@@ -1,18 +1,14 @@
 using static AccMover.HookPatch;
-using UniRx;
 using TMPro;
-using System;
 using BepInEx;
 using ChaCustom;
 using HarmonyLib;
 using System.Linq;
 using UnityEngine;
-using System.Text;
 using UnityEngine.UI;
 using KKAPI.Utilities;
 using System.Collections;
 using BepInEx.Configuration;
-using UnityEngine.EventSystems;
 using KK_Plugins.MaterialEditor;
 using System.Collections.Generic;
 
@@ -232,20 +228,20 @@ namespace AccMover {
                     StartCoroutine(DoCopy(accsMsd.selected));
                 });
 
-                Observable.EveryUpdate().Subscribe<long>((Action<long>)(_ => { 
+                accsMsd.onSelectChanged = (s) => {
                     var srcType = _cvsAccessoryCopy.ddCoordeType[1].value;
-                    _cvsAccessoryCopy.btnCopy.interactable = accsMsd.selected.Count >= 2 || accsMsd.selected.Count == 1 && !accsMsd.selected.Contains(srcType);
-                })).AddTo<IDisposable>(_cvsAccessoryCopy.btnCopy);
+                    _cvsAccessoryCopy.btnCopy.interactable = s.Count >= 2 || (s.Count == 1 && !s.Contains(srcType));
+                };
 
-                IEnumerator DoCopy( HashSet<int> dsts ){
+                IEnumerator DoCopy(HashSet<int> dsts) {
                     var ddSrc = _cvsAccessoryCopy.ddCoordeType[1];
                     var ddDst = _cvsAccessoryCopy.ddCoordeType[0];
                     int orgDst = ddDst.value;
-                    string orgCaption = accsMsd.captionText;
+                    string orgCaption = accsMsd.CaptionText;
                     HookPatch.Hooks.disableTransferFuncs = true;
                     MultiDropdownHooks.disableHooks = true;
-                    foreach ( var dst in dsts ){
-                        if (dst == ddSrc.value || dst == ddDst.options.Count - 1 ) continue;
+                    foreach (var dst in dsts) {
+                        if (dst == ddSrc.value || dst == ddDst.options.Count - 1) continue;
                         ddDst.value = dst;
                         _cvsAccessoryCopy.CopyAcs();
                         yield return null;
@@ -257,7 +253,7 @@ namespace AccMover {
                     _cvsAccessoryCopy.CalculateUI();
                     ddDst.value = orgDst;
                     MultiDropdownHooks.disableHooks = false;
-                    accsMsd.captionText = orgCaption;
+                    accsMsd.CaptionText = orgCaption;
                 }
             }
             { // Clothes
@@ -268,19 +264,19 @@ namespace AccMover {
                     StartCoroutine(DoCopy(clothMsd.selected));
                 });
 
-                Observable.EveryUpdate().Subscribe<long>((Action<long>)(_ => {
+                clothMsd.onSelectChanged = (s) => {
                     var srcType = _cvsClothesCopy.ddCoordeType[1].value;
-                    _cvsClothesCopy.btnCopy.interactable = clothMsd.selected.Count >= 2 || clothMsd.selected.Count == 1 && !clothMsd.selected.Contains(srcType);
-                })).AddTo<IDisposable>(_cvsClothesCopy.btnCopy);
+                    _cvsClothesCopy.btnCopy.interactable = s.Count >= 2 || s.Count == 1 && !s.Contains(srcType);
+                };
 
                 IEnumerator DoCopy(HashSet<int> dsts){
                     var ddSrc = _cvsClothesCopy.ddCoordeType[1];
                     var ddDst = _cvsClothesCopy.ddCoordeType[0];
                     int orgDst = ddDst.value;
-                    string orgCaption = clothMsd.captionText;
+                    string orgCaption = clothMsd.CaptionText;
                     HookPatch.Hooks.disableTransferFuncs = true;
                     MultiDropdownHooks.disableHooks = true;
-                    foreach (var dst in dsts){
+                    foreach (var dst in dsts) {
                         if (dst == ddSrc.value || dst == ddDst.options.Count - 1) continue;
                         ddDst.value = dst;
                         _cvsClothesCopy.CopyClothes();
@@ -293,7 +289,7 @@ namespace AccMover {
                     _cvsClothesCopy.CalculateUI();
                     ddDst.value = orgDst;
                     MultiDropdownHooks.disableHooks = false;
-                    clothMsd.captionText = orgCaption;
+                    clothMsd.CaptionText = orgCaption;
                 }
             }
 
@@ -323,11 +319,9 @@ namespace AccMover {
             }
         }
 
-        private MultiSelectDropdown SetupMultiDropdown( TMP_Dropdown dropdown )
-        {
-            foreach (var component in dropdown.GetComponents<UnityEngine.Component>())
-                if (component.GetType().Name.Contains("MultiSelectDropdown"))
-                    DestroyImmediate(component);
+        private MultiSelectDropdown SetupMultiDropdown(TMP_Dropdown dropdown) {
+            foreach (var component in dropdown.GetComponentsInChildren<MultiSelectDropdown>())
+                DestroyImmediate(component);
 
             var msd = dropdown.gameObject.AddComponent<MultiSelectDropdown>();
 
@@ -335,18 +329,17 @@ namespace AccMover {
             foreach (var image in templateItem.GetComponentsInChildren<Image>())
                 image.raycastTarget = true;
 
-            var toggleGObj = GameObject.Find("CustomScene/CustomRoot/FrontUIGroup/CustomUIGroup/CvsMenuTree/00_FaceTop/tglMouth/MouthTop/tglCanine");
-            var copyToggleGObj = Instantiate(toggleGObj, templateItem);
-            DestroyImmediate(copyToggleGObj.GetComponent<LayoutElement>());
-            DestroyImmediate(copyToggleGObj.transform.Find("imgTglCol/textTgl").gameObject);
+            var toothToggle = _customChangeMainMenu.ccFaceMenu.cvsMouth.tglDoubleTooth.transform.parent;
+            var ddToggle = Instantiate(toothToggle, templateItem);
+            DestroyImmediate(ddToggle.GetComponent<LayoutElement>());
+            DestroyImmediate(ddToggle.transform.Find("imgTglCol/textTgl").gameObject);
 
-            var toggle = copyToggleGObj.GetComponentInChildren<Toggle>();
+            var toggle = ddToggle.GetComponentInChildren<Toggle>();
 
             toggle.gameObject.AddComponent<MultiSelectDropdownToggle>();
             toggle.image.raycastTarget = true;
             toggle.graphic.raycastTarget = true;
-            RectTransform toggleRect = (RectTransform)copyToggleGObj.transform;
-            RectTransform brother = (RectTransform)templateItem.transform.GetChild(0);
+            RectTransform toggleRect = (RectTransform)ddToggle.transform;
             toggleRect.anchorMin = new Vector2(0.92f, 0.0f);
             toggleRect.anchorMax = new Vector2(1.0f, 1.0f);
             toggleRect.offsetMin = new Vector2(-25.0f, -5.0f);
@@ -511,159 +504,4 @@ namespace AccMover {
             }
         }
     }
-
-#if KK || KKS
-
-    class MultiSelectDropdownToggle : UIBehaviour
-    {
-        public Toggle parent;
-
-        public override void Awake()
-        {
-            base.Awake();
-            parent = GetComponent<Toggle>();
-            parent.onValueChanged.AddListener(OnCheck);
-        }
-
-        void OnCheck(bool check)
-        {
-            GetComponentInParent<MultiSelectDropdown>().OnToggle(transform.parent.parent.GetSiblingIndex() - 1, check);
-        }
-    }
-
-    class MultiSelectDropdown : UIBehaviour
-    {
-        TMP_Dropdown m_Dropdown;
-        public HashSet<int> selected = new HashSet<int>();
-
-        public override void Awake()
-        {
-            base.Awake();
-            m_Dropdown = GetComponent<TMP_Dropdown>();
-            selected.Add(m_Dropdown.value);
-        }
-
-        public void OnToggle(int index, bool check)
-        {
-            var toggles = GetComponentsInChildren<MultiSelectDropdownToggle>();
-            int allIndex = toggles.Length - 1;
-
-            if (index == allIndex)
-            {
-                if (check)
-                {
-                    for (int i = 0; i < toggles.Length; ++i)
-                        selected.Add(i);
-                }
-                else
-                {
-                    selected.Clear();
-                }
-            }
-            else
-            {
-                if (check)
-                {
-                    selected.Add(index);
-
-                    if (selected.Count == toggles.Length - 1 && !selected.Contains(allIndex))
-                        selected.Add(allIndex);
-                }
-                else
-                {
-                    selected.Remove(index);
-                    selected.Remove(allIndex);
-                }
-            }
-
-            SyncToggleState();
-        }
-
-        public void SyncToggleState()
-        {
-            var toggles = GetComponentsInChildren<MultiSelectDropdownToggle>();
-
-            for (int i = 0; i < toggles.Length; ++i)
-            {
-                toggles[i].parent.Set(selected.Contains(i), false);
-            }
-
-            ReflashCaption();
-        }
-
-        public void SetOne(int index)
-        {
-            selected.Clear();
-
-            var toggles = GetComponentsInChildren<MultiSelectDropdownToggle>();
-
-            if (index == toggles.Length - 1)
-            {
-                for (int i = 0; i < toggles.Length; ++i)
-                    selected.Add(i);
-            }
-            else
-            {
-                selected.Add(index);
-            }
-
-            SyncToggleState();
-        }
-
-        public void SetAll()
-        {
-            var toggles = GetComponentsInChildren<MultiSelectDropdownToggle>();
-
-            selected.Clear();
-            for (int i = 0; i < toggles.Length; ++i)
-                selected.Add(i);
-
-            SyncToggleState();
-        }
-
-        public void ReflashCaption()
-        {
-            if (!m_Dropdown)
-                return;
-
-            var items = m_Dropdown.m_Items;
-
-            if (items == null || items.Count <= 0)
-                return;
-
-            StringBuilder builder = new StringBuilder();
-            int maxLength = 36;
-
-            for (int i = 0; i < items.Count - 1; ++i)
-            {
-                if (!selected.Contains(i))
-                    continue;
-
-                if (builder.Length > 0)
-                    builder.Append('/');
-
-                var name = items[i].name;
-                builder.Append(name.Substring(name.IndexOf(':') + 1).Trim());
-
-                if (builder.Length >= maxLength)
-                    break;
-            }
-
-            string joinName = builder.ToString();
-            if (builder.Length > maxLength)
-            {
-                builder.Remove(maxLength, builder.Length - maxLength);
-                builder.Append("...");
-            }
-
-            m_Dropdown.m_CaptionText.text = builder.ToString();
-        }
-
-        public string captionText
-        {
-            get { return m_Dropdown.m_CaptionText.text; }
-            set { m_Dropdown.m_CaptionText.text = value; }
-        }
-    }
-#endif
 }

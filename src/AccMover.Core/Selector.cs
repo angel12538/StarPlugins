@@ -1,11 +1,11 @@
-﻿using System;
+﻿using TMPro;
+using System;
 using ChaCustom;
 using UnityEngine;
 using System.Linq;
 using UnityEngine.UI;
 using System.Collections;
 using System.Collections.Generic;
-using TMPro;
 
 namespace AccMover {
     internal abstract class SelectorBase : MonoBehaviour {
@@ -60,8 +60,9 @@ namespace AccMover {
             var tgl = transform.parent.gameObject.GetComponent<Toggle>();
             tgl.onValueChanged.AddListener(HandleClick);
 
-            gameObject.transform.parent.parent.GetChild(0).GetChild(0)
-                .GetComponent<TextMeshProUGUI>().text = Slot.ToString("00");
+            if (Slot <= 20)
+                gameObject.transform.parent.parent.GetChild(0).GetChild(0)
+                    .GetComponent<TextMeshProUGUI>().text = Slot.ToString("00");
         }
 
         private void Update() {

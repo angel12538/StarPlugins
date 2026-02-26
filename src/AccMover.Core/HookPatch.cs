@@ -204,9 +204,9 @@ namespace AccMover {
             }
 
             // Fix CvsAccessory LateUpdate lag
-            private static Vector3[] cvsAccGuidPos = new[] {Vector3.zero, Vector3.zero};
-            private static Vector3[] cvsAccGuidRot = new[] {Vector3.zero, Vector3.zero};
-            private static bool[] cvsAccessoryGuidWasDrag = new[] { false, false};
+            private static Vector3[] cvsAccGuidPos = new[] { Vector3.zero, Vector3.zero };
+            private static Vector3[] cvsAccGuidRot = new[] { Vector3.zero, Vector3.zero };
+            private static bool[] cvsAccessoryGuidWasDrag = new[] { false, false };
             [HarmonyPrefix]
             [HarmonyPatch(typeof(CvsAccessory), "LateUpdate")]
             private static bool ReplaceCvsAccessoryLateUpdate(CvsAccessory __instance) {
@@ -410,7 +410,7 @@ namespace AccMover {
                         yield break;
                     }
 
-                    
+
                     propagating = true;
 
                     foreach (int Slot in AccMover.selectedTransform) {
@@ -612,7 +612,7 @@ namespace AccMover {
                 foreach (var plugin in plugins) {
                     switch (plugin.Info.Metadata.GUID) {
                         case "starstorm.aaaaaaaaaaaa": A12 = true; break;
-                        case "org.njaecha.plugins.objimport": 
+                        case "org.njaecha.plugins.objimport":
                             ObjImp = true;
                             if (_harmony == null) _harmony = Harmony.CreateAndPatchAll(typeof(ObjImpHooks));
                             else _harmony.PatchAll(typeof(ObjImpHooks));
@@ -910,7 +910,7 @@ namespace AccMover {
 
                         System.Reflection.ConstructorInfo cons = null;
                         if (DBDEPresence == 1) {
-                            cons = AccessTools.Constructor(typeof(DBDEDynamicBoneEdit), new[] {typeof(System.Func<List<DynamicBone>>), typeof(DBDEDynamicBoneEdit)});
+                            cons = AccessTools.Constructor(typeof(DBDEDynamicBoneEdit), new[] { typeof(System.Func<List<DynamicBone>>), typeof(DBDEDynamicBoneEdit) });
                         }
 
                         // Duplicating edits so they don't get deleted
@@ -973,40 +973,28 @@ namespace AccMover {
             }
         }
 
-        public static class MultiDropdownHooks
-        {
+        public static class MultiDropdownHooks {
             public static bool disableHooks = false;
 
-            public static void Setup()
-            {
-#if KK || KKS
+            public static void Setup() {
                 Harmony.CreateAndPatchAll(typeof(MultiDropdownHooks), nameof(MultiDropdownHooks));
-#endif
             }
 
-#if KK || KKS
-
-            public static void Empty( long x )
-            {
+            public static void Empty(long x) {
             }
 
             [HarmonyTranspiler]
             [HarmonyPatch(typeof(CvsAccessoryCopy), nameof(CvsAccessoryCopy.Start))]
-            private static IEnumerable<CodeInstruction> InteractableTranspiler(IEnumerable<CodeInstruction> instructions)
-            {
-                foreach (CodeInstruction instruction in instructions)
-                {
+            private static IEnumerable<CodeInstruction> InteractableTranspiler(IEnumerable<CodeInstruction> instructions) {
+                foreach (CodeInstruction instruction in instructions) {
 #if KK
                     string Target = "Void <Start>m__5(Int64)";
 #elif KKS
                     string Target = "Void <Start>b__17_5(Int64)";
 #endif
-                    if (instruction.opcode == OpCodes.Ldftn && instruction.operand.ToString().Contains(Target) )
-                    {
-                        yield return new CodeInstruction(OpCodes.Ldftn, typeof(MultiDropdownHooks).GetMethod(nameof(MultiDropdownHooks.Empty)) );
-                    }
-                    else
-                    {
+                    if (instruction.opcode == OpCodes.Ldftn && instruction.operand.ToString().Contains(Target)) {
+                        yield return new CodeInstruction(OpCodes.Ldftn, typeof(MultiDropdownHooks).GetMethod(nameof(MultiDropdownHooks.Empty)));
+                    } else {
                         yield return instruction;
                     }
                 }
@@ -1014,8 +1002,7 @@ namespace AccMover {
 
             [HarmonyPostfix]
             [HarmonyPatch(typeof(TMP_Dropdown), nameof(TMP_Dropdown.Show))]
-            static private void ShowPostfix(TMP_Dropdown __instance)
-            {
+            static private void ShowPostfix(TMP_Dropdown __instance) {
                 if (!__instance || disableHooks)
                     return;
 
@@ -1028,8 +1015,7 @@ namespace AccMover {
 
             [HarmonyPostfix]
             [HarmonyPatch(typeof(TMP_Dropdown), nameof(TMP_Dropdown.RefreshShownValue))]
-            static private void RefreshShownValuePostfix(TMP_Dropdown __instance)
-            {
+            static private void RefreshShownValuePostfix(TMP_Dropdown __instance) {
                 if (!__instance || disableHooks)
                     return;
 
@@ -1037,7 +1023,7 @@ namespace AccMover {
                 if (!multi)
                     return;
 
-                multi.ReflashCaption();
+                multi.RefreshCaption();
             }
 
             [HarmonyPrefix]
@@ -1045,8 +1031,7 @@ namespace AccMover {
             [HarmonyPatch(typeof(TMP_Dropdown), nameof(TMP_Dropdown.SetValue))]
 #endif
             [HarmonyPatch(typeof(TMP_Dropdown), nameof(TMP_Dropdown.value), MethodType.Setter)]
-            static private void SetValuePrefix(TMP_Dropdown __instance, int value)
-            {
+            static private void SetValuePrefix(TMP_Dropdown __instance, int value) {
                 if (!__instance || disableHooks)
                     return;
 
@@ -1055,9 +1040,8 @@ namespace AccMover {
                     return;
 
                 multi.SetOne(value);
-                multi.ReflashCaption();
+                multi.RefreshCaption();
             }
-#endif
-                }
+        }
     }
 }
