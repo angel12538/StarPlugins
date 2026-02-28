@@ -33,7 +33,7 @@ namespace AccMover {
     
     // Selector for accessory movement between accessory slots
     internal class SelectorAccMove : SelectorBase {
-        private static readonly Dictionary<int, SelectorAccMove> accMoveSelectors = new Dictionary<int, SelectorAccMove>();
+        internal static readonly Dictionary<int, SelectorAccMove> accMoveSelectors = new Dictionary<int, SelectorAccMove>();
 
         protected static Color defCol = Color.clear;
         protected static Color inSetCol = Color.clear;
@@ -141,7 +141,7 @@ namespace AccMover {
 
     // Selector for accessory movement in physical space
     internal class SelectorAccTransform : SelectorBase {
-        private static readonly Dictionary<int, SelectorAccTransform> accTransformSelectors = new Dictionary<int, SelectorAccTransform>();
+        internal static readonly Dictionary<int, SelectorAccTransform> accTransformSelectors = new Dictionary<int, SelectorAccTransform>();
         private static readonly Color prevSelCol = new Color(1, 0, 0.5f);
 
         protected static Color defCol = Color.clear;
