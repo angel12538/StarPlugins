@@ -60,9 +60,9 @@ namespace AccMover {
             var tgl = transform.parent.gameObject.GetComponent<Toggle>();
             tgl.onValueChanged.AddListener(HandleClick);
 
-            if (Slot <= 20)
+            if (Slot < 20)
                 gameObject.transform.parent.parent.GetChild(0).GetChild(0)
-                    .GetComponent<TextMeshProUGUI>().text = Slot.ToString("00");
+                    .GetComponent<TextMeshProUGUI>().text = (Slot + 1).ToString("00");
         }
 
         private void Update() {
