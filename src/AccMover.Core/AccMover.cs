@@ -31,7 +31,7 @@ namespace AccMover {
     /// </info>
     public class AccMover : BaseUnityPlugin {
         public const string GUID = "starstorm.accmover";
-        public const string Version = "1.3.1." + BuildNumber.Version;
+        public const string Version = "1.3.2." + BuildNumber.Version;
 
         public static AccMover Instance { get; private set; }
 
@@ -120,9 +120,11 @@ namespace AccMover {
             selectedTransform.Clear();
             selectedTransform.Add(1);
 
-            // Reset selector dicts
+            // Reset selectors
             SelectorAccMove.accMoveSelectors.Clear();
+
             SelectorAccTransform.accTransformSelectors.Clear();
+            SelectorAccTransform.prevSel = 1;
 
             // Get root
             var accRoot = GameObject.Find("04_AccessoryTop");

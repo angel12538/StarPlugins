@@ -35,9 +35,9 @@ namespace AccMover {
     internal class SelectorAccMove : SelectorBase {
         internal static readonly Dictionary<int, SelectorAccMove> accMoveSelectors = new Dictionary<int, SelectorAccMove>();
 
-        protected static Color defCol = Color.clear;
-        protected static Color inSetCol = Color.clear;
-        protected static int prevSel = 0;
+        private static Color defCol = Color.clear;
+        private static Color inSetCol = Color.clear;
+        private static int prevSel = 0;
 
         private void Start() {
             waitFramesFirst = 5;
@@ -66,6 +66,10 @@ namespace AccMover {
         }
 
         private void Update() {
+            if (prevSel >= AccMover._cvsAccessoryChange.cmpAcsChangeSlot.cvsAccessory.Length) {
+                prevSel = 0;
+            }
+
             if (Image != null) {
                 if (!AccMover.selectedCopyMove.Contains(Slot)) {
                     if (Image.color == Color.clear) return;
@@ -142,11 +146,12 @@ namespace AccMover {
     // Selector for accessory movement in physical space
     internal class SelectorAccTransform : SelectorBase {
         internal static readonly Dictionary<int, SelectorAccTransform> accTransformSelectors = new Dictionary<int, SelectorAccTransform>();
-        private static readonly Color prevSelCol = new Color(1, 0, 0.5f);
 
-        protected static Color defCol = Color.clear;
-        protected static Color inSetCol = Color.clear;
-        protected static int prevSel = 1;
+        private static Color prevSelCol = new Color(1, 0, 0.5f);
+        private static Color defCol = Color.white;
+        private static Color inSetCol = new Color(0.5f, 0.5f, 0.5f);
+
+        internal static int prevSel = 1;
 
         private static bool _isCopy = false;
         internal static bool IsCopy {
@@ -182,9 +187,6 @@ namespace AccMover {
             }
 
             Image = gameObject.transform.GetChild(0).GetComponent<Image>();
-            defCol = Image.color;
-            inSetCol = Color.magenta;
-
             tgl = gameObject.GetComponent<Toggle>();
 
             storedEvent = tgl.onValueChanged;
@@ -201,6 +203,10 @@ namespace AccMover {
         }
 
         private void Update() {
+            if (prevSel > AccMover._cvsAccessoryChange.cmpAcsChangeSlot.cvsAccessory.Length) {
+                prevSel = 1;
+            }
+
             if ((Event.current.shift || Event.current.control) && tgl.onValueChanged != selfEvent && !IsCopy && !IsTransfer) {
                 tgl.onValueChanged = selfEvent;
             } else if ((IsCopy || IsTransfer) || (!Event.current.shift && !Event.current.control && tgl.onValueChanged != storedEvent)) {
