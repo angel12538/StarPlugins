@@ -29,7 +29,7 @@ namespace MassShaderEditor.Koikatu {
 	/// </info>
     public partial class MassShaderEditor : BaseUnityPlugin {
         public const string GUID = "starstorm.massshadereditor";
-        public const string Version = "1.5.0." + BuildNumber.Version;
+        public const string Version = "1.5.1." + BuildNumber.Version;
 
         // General
         public ConfigEntry<float> UIScale { get; private set; }
@@ -489,7 +489,7 @@ namespace MassShaderEditor.Koikatu {
                     }
 
                     MaterialEditorCharaController MEChaCtrl = chaCtrl.GetController();
-                    bool result = SetCharaProperties(MEChaCtrl, null, slots[0], type, _value, matFilter, rendFilter);
+                    bool result = SetCharaProperties(MEChaCtrl, null, slots.FirstOrDefault(), type, _value, matFilter, rendFilter);
                     if (slots.Count > 1)
                         for (int i = 1; i < slots.Count; i++)
                             SetCharaProperties(MEChaCtrl, null, slots[i], type, _value, matFilter, rendFilter);
