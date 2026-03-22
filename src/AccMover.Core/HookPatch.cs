@@ -519,9 +519,12 @@ namespace AccMover {
                     Vector3 rotAdjust = tf.localEulerAngles;
 
                     var tfScl = tf.parent.lossyScale;
-                    if (tfScl.x < 1E-02f) tfScl.x = 1E-02f;
-                    if (tfScl.y < 1E-02f) tfScl.y = 1E-02f;
-                    if (tfScl.z < 1E-02f) tfScl.z = 1E-02f;
+                    if (tfScl.x >= 0 && tfScl.x < 1E-02f) tfScl.x = 1E-02f;
+                    if (tfScl.x < 0 && tfScl.x > -1E-02f) tfScl.x = -1E-02f;
+                    if (tfScl.y >= 0 && tfScl.y < 1E-02f) tfScl.y = 1E-02f;
+                    if (tfScl.y < 0 && tfScl.y > -1E-02f) tfScl.y = -1E-02f;
+                    if (tfScl.z >= 0 && tfScl.z < 1E-02f) tfScl.z = 1E-02f;
+                    if (tfScl.z < 0 && tfScl.z > -1E-02f) tfScl.z = -1E-02f;
                     Vector3 sclAdjust = new Vector3(scl.x / tfScl.x, scl.y / tfScl.y, scl.z / tfScl.z);
 
                     if (AccMover.IsDebug.Value)
@@ -529,6 +532,59 @@ namespace AccMover {
 
                     cvsAccessory.FuncUpdateAcsMovePaste(correctNo, new[] { posAdjust, rotAdjust, sclAdjust });
                 }
+            }
+
+            // Propagate and handle transform preservation when using the "to default parent" button
+            private static Dictionary<string, int> _accParentKeyToIndex = null;
+            private static Dictionary<string, int> AccParentKeyToIndex {
+                get {
+                    if (_accParentKeyToIndex == null) {
+                        string[] array = (from key in System.Enum.GetNames(typeof(ChaAccessoryDefine.AccessoryParentKey))
+                                          where key != "none"
+                                          select key).ToArray();
+                        _accParentKeyToIndex = new Dictionary<string, int>();
+                        for (int i = 0; i < array.Length; i++)
+                            _accParentKeyToIndex[array[i]] = i;
+                    }
+                    return _accParentKeyToIndex;
+                }
+            }
+            [HarmonyPrefix]
+#if KK
+            [HarmonyPatch(typeof(CvsAccessory), "<Start>m__6")]
+#elif KKS
+            [HarmonyPatch(typeof(CvsAccessory), "<Start>b__107_6")]
+#endif
+            private static bool CvsAccessoryDefaultParentReplace(CvsAccessory __instance) {
+                propagating = true;
+
+                foreach (int Slot in AccMover.selectedTransform) {
+                    var cvsCurr = CustomAcsChangeSlot.cvsAccessory[Slot - 1];
+                    if (cvsCurr == null) continue;
+
+                    // Transform preservation step 1
+                    List<Vector3?> __state = null;
+                    if (AccMover.preserveTransforms) {
+                        __state = PreserveTransformsPre(cvsCurr);
+                    }
+
+                    // Change parent
+                    string pKey = cvsCurr.chaCtrl.GetAccessoryDefaultParentStr(cvsCurr.nSlotNo);
+                    if (AccParentKeyToIndex.TryGetValue(pKey, out int pIdx)) {
+                        cvsCurr.UpdateSelectAccessoryParent(pIdx);
+                    }
+
+                    // Transform preservation step 2
+                    if (AccMover.preserveTransforms) {
+                        PreserveTransformsPost(cvsCurr, __state);
+                    }
+                }
+
+                propagating = false;
+
+                __instance.UpdateCustomUI();
+                
+                return false;
             }
 
             // Propagate axis transforms

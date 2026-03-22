@@ -31,7 +31,7 @@ namespace AccMover {
     /// </info>
     public class AccMover : BaseUnityPlugin {
         public const string GUID = "starstorm.accmover";
-        public const string Version = "1.3.2." + BuildNumber.Version;
+        public const string Version = "1.3.3." + BuildNumber.Version;
 
         public static AccMover Instance { get; private set; }
 
@@ -244,22 +244,28 @@ namespace AccMover {
                     var ddDst = _cvsAccessoryCopy.ddCoordeType[0];
                     int orgDst = ddDst.value;
                     string orgCaption = accsMsd.CaptionText;
-                    HookPatch.Hooks.disableTransferFuncs = true;
+                    if (dsts.Count > 1)
+                        HookPatch.Hooks.disableTransferFuncs = true;
                     MultiDropdownHooks.disableHooks = true;
                     foreach (var dst in dsts) {
-                        if (dst == ddSrc.value || dst == ddDst.options.Count - 1) continue;
+                        if (dst == ddSrc.value || dst == ddDst.options.Count - 1) 
+                            continue;
                         ddDst.value = dst;
                         _cvsAccessoryCopy.CopyAcs();
                         yield return null;
                     }
                     ddDst.value = ddSrc.value;
                     HookPatch.Hooks.disableTransferFuncs = false;
-                    _cvsAccessoryCopy.chaCtrl.ChangeCoordinateType(true);
-                    _cvsAccessoryCopy.chaCtrl.Reload(false, true, true, true);
-                    _cvsAccessoryCopy.CalculateUI();
                     ddDst.value = orgDst;
                     MultiDropdownHooks.disableHooks = false;
                     accsMsd.CaptionText = orgCaption;
+                    if (dsts.Count > 1) {
+                        _cvsAccessoryCopy.chaCtrl.ChangeCoordinateType(true);
+                        _cvsAccessoryCopy.chaCtrl.Reload(false, true, true, true);
+                        _cvsAccessoryCopy.CalculateUI();
+                        foreach (var cvsAcc in _customChangeMainMenu.ccAcsMenu.cvsAccessory)
+                            cvsAcc.UpdateSlotName();
+                    }
                 }
             }
             { // Clothes
@@ -280,7 +286,8 @@ namespace AccMover {
                     var ddDst = _cvsClothesCopy.ddCoordeType[0];
                     int orgDst = ddDst.value;
                     string orgCaption = clothMsd.CaptionText;
-                    HookPatch.Hooks.disableTransferFuncs = true;
+                    if (dsts.Count > 1)
+                        HookPatch.Hooks.disableTransferFuncs = true;
                     MultiDropdownHooks.disableHooks = true;
                     foreach (var dst in dsts) {
                         if (dst == ddSrc.value || dst == ddDst.options.Count - 1) continue;
@@ -290,12 +297,16 @@ namespace AccMover {
                     }
                     ddDst.value = ddSrc.value;
                     HookPatch.Hooks.disableTransferFuncs = false;
-                    _cvsClothesCopy.chaCtrl.ChangeCoordinateType(true);
-                    _cvsClothesCopy.chaCtrl.Reload(false, true, true, true);
-                    _cvsClothesCopy.CalculateUI();
-                    ddDst.value = orgDst;
                     MultiDropdownHooks.disableHooks = false;
+                    ddDst.value = orgDst;
                     clothMsd.CaptionText = orgCaption;
+                    if (dsts.Count > 1) {
+                        _cvsClothesCopy.chaCtrl.ChangeCoordinateType(true);
+                        _cvsClothesCopy.chaCtrl.Reload(false, true, true, true);
+                        _cvsClothesCopy.CalculateUI();
+                        foreach (var cvsClothes in _customChangeMainMenu.ccClothesMenu.cvsClothes)
+                            cvsClothes.UpdateCustomUI();
+                    }
                 }
             }
 
