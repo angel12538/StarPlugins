@@ -37,8 +37,9 @@ namespace BetterScaling {
             // Makes folder scalable
             [HarmonyPostfix]
             [HarmonyPatch(typeof(AddObjectFolder), "Load", new Type[] { typeof(OIFolderInfo), typeof(ObjectCtrlInfo), typeof(TreeNodeObject), typeof(bool), typeof(int) })]
-            private static void AddObjectFolderAfterLoad(ref OCIFolder __result) {
-                if (BetterScaling.Enabled.Value && BetterScaling.FolderScaling.Value) {
+            private static void AddObjectFolderAfterLoad(OIFolderInfo _info, ref OCIFolder __result) {
+                if (BetterScaling.Enabled.Value && BetterScaling.FolderScaling.Value
+                    && !_info.name.Contains("| IK Armature")) {
                     __result.guideObject.enableScale = true;
                     __result.guideObject.isActiveFunc += new GuideObject.IsActiveFunc(__result.OnSelect);
                 }

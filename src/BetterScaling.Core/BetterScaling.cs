@@ -17,7 +17,7 @@ namespace BetterScaling {
 	/// </info>
     public class BetterScaling : BaseUnityPlugin {
         public const string GUID = "starstorm.betterscaling";
-        public const string Version = "1.2.2." + BuildNumber.Version;
+        public const string Version = "1.2.3." + BuildNumber.Version;
 
         public static BetterScaling Instance { get; private set; }
 
