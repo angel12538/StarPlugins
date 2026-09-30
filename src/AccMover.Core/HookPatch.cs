@@ -13,6 +13,7 @@ using System.Collections;
 using System.Reflection.Emit;
 using System.Collections.Generic;
 using DynamicBoneDistributionEditor;
+using KKAPI;
 
 namespace AccMover {
     public static class HookPatch {
@@ -549,15 +550,32 @@ namespace AccMover {
                     return _accParentKeyToIndex;
                 }
             }
-            [HarmonyPrefix]
 #if KK
+            [HarmonyPrefix]
             [HarmonyPatch(typeof(CvsAccessory), "<Start>m__6")]
-#elif KKS
+            private static bool CvsAccessoryDefaultParentDisambiguator6(CvsAccessory __instance)
+            {
+                if (KoikatuAPI.IsSteamRelease())
+                    return true;
+                else
+                    return CvsAccessoryDefaultParentReplace(__instance);
+            }
+            [HarmonyPrefix]
+            [HarmonyPatch(typeof(CvsAccessory), "<Start>m__8")]
+            private static bool CvsAccessoryDefaultParentDisambiguator8(CvsAccessory __instance) {
+                if (KoikatuAPI.IsSteamRelease())
+                    return CvsAccessoryDefaultParentReplace(__instance);
+                else
+                    return true;
+            }
+#endif
+#if KKS
+            [HarmonyPrefix]
             [HarmonyPatch(typeof(CvsAccessory), "<Start>b__107_6")]
 #endif
             private static bool CvsAccessoryDefaultParentReplace(CvsAccessory __instance) {
                 propagating = true;
-
+                
                 foreach (int Slot in AccMover.selectedTransform) {
                     var cvsCurr = CustomAcsChangeSlot.cvsAccessory[Slot - 1];
                     if (cvsCurr == null) continue;

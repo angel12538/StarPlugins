@@ -31,7 +31,7 @@ namespace AccMover {
     /// </info>
     public class AccMover : BaseUnityPlugin {
         public const string GUID = "starstorm.accmover";
-        public const string Version = "1.3.3." + BuildNumber.Version;
+        public const string Version = "1.3.4." + BuildNumber.Version;
 
         public static AccMover Instance { get; private set; }
 
