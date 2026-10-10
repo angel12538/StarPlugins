@@ -1,10 +1,10 @@
 ﻿using static MaterialEditorAPI.MaterialAPI;
-using HarmonyLib;
-using UnityEngine;
-using UnityEngine.UI;
-using System.Linq;
-using System.Reflection;
 using System.Collections.Generic;
+using System.Reflection;
+using UnityEngine.UI;
+using UnityEngine;
+using System.Linq;
+using HarmonyLib;
 using ChaCustom;
 
 namespace MassShaderEditor.Koikatu {
@@ -188,7 +188,6 @@ namespace MassShaderEditor.Koikatu {
             [HarmonyPostfix]
             [HarmonyPatch(typeof(MaterialEditorAPI.MaterialEditorUI), "SelectInterpolableButtonOnClick")]
             private static void FillFieldsOnClick(GameObject go, RowItemType rowType, string propertyName, string materialName) {
-                var MSE = MassShaderEditor.Instance;
                 if (rowType == RowItemType.FloatProperty) SetName(MassShaderEditor.SettingType.Float, propertyName);
                 if (rowType == RowItemType.ColorProperty) SetName(MassShaderEditor.SettingType.Color, propertyName);
                 if (rowType == RowItemType.TextureProperty) SetName(MassShaderEditor.SettingType.Texture, propertyName);

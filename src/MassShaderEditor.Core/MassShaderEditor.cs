@@ -1,19 +1,21 @@
-﻿using BepInEx;
-using BepInEx.Configuration;
-using ChaCustom;
-using Illusion.Extensions;
-using KK_Plugins.MaterialEditor;
-using KKAPI.Utilities;
-using Studio;
-using System;
+﻿using static KK_Plugins.MaterialEditor.MaterialEditorCharaController;
+using static MaterialEditorAPI.MaterialAPI;
 using System.Collections.Generic;
+using KK_Plugins.MaterialEditor;
+using BepInEx.Configuration;
+using Illusion.Extensions;
+using KKAPI.Utilities;
 using System.Linq;
 using UnityEngine;
-using static KK_Plugins.MaterialEditor.MaterialEditorCharaController;
-using static MaterialEditorAPI.MaterialAPI;
+using Common.Core;
+using ChaCustom;
+using BepInEx;
+using Studio;
+using System;
 
 [assembly: System.Reflection.AssemblyFileVersion(MassShaderEditor.Koikatu.MassShaderEditor.Version)]
 
+#pragma warning disable IDE0039
 namespace MassShaderEditor.Koikatu {
     [BepInDependency(KKAPI.KoikatuAPI.GUID)]
     [BepInDependency(MaterialEditorPlugin.PluginGUID, MaterialEditorPlugin.PluginVersion)]
@@ -396,21 +398,21 @@ namespace MassShaderEditor.Koikatu {
                     if (type == ObjectType.Clothing) limit = chaCtrl.objClothes.Length;
                     if (type == ObjectType.Accessory) limit = chaCtrl.objAccessory.Length;
 
-                    Predicate<Material> matFilter = (x) => true;
-                    Predicate<Renderer> rendFilter = (x) => true;
+                    Predicate<Material> matFilter = x => true;
+                    Predicate<Renderer> rendFilter = x => true;
 
                     if (type == ObjectType.Character && !AffectMiscBodyParts.Value) {
-                        rendFilter = (Renderer x) => new List<string> { "cf_O_face", "o_body_a" }.Contains(x.NameFormatted());
+                        rendFilter = x => new List<string> { "cf_O_face", "o_body_a" }.Contains(x.NameFormatted());
                     }
                     if (type == ObjectType.Accessory && HairAccIsHair.Value) {
-                        matFilter = (Material x) => !x.shader.NameFormatted().ToLower().Contains("hair");
+                        matFilter = x => !x.shader.NameFormatted().ToLower().Contains("hair");
                     }
 
                     for (int i = 0; i < limit; i++) SetCharaProperties(chaCtrl.GetController(), null, i, type, _value, matFilter, rendFilter);
                     
                     if (type == ObjectType.Hair && HairAccIsHair.Value)
                         for (int i = 0; i < chaCtrl.objAccessory.Length; i++)
-                            SetCharaProperties(chaCtrl.GetController(), null, i, ObjectType.Accessory, _value, (Material x) => x.shader.NameFormatted().ToLower().Contains("hair"));
+                            SetCharaProperties(chaCtrl.GetController(), null, i, ObjectType.Accessory, _value, x => x.shader.NameFormatted().ToLower().Contains("hair"));
 
                     if (MaterialEditorAPI.MaterialEditorUI.MaterialEditorWindow.gameObject.activeSelf) MEMaker.Instance.RefreshUI();
                 } else ShowMessage("Please select a valid item category.");
@@ -479,13 +481,13 @@ namespace MassShaderEditor.Koikatu {
                             slots.Add(makerMenu.ccAcsMenu.GetSelectIndex());
                     }
 
-                    Predicate<Material> matFilter = (x) => true;
-                    Predicate<Renderer> rendFilter = (x) => true;
+                    Predicate<Material> matFilter = x => true;
+                    Predicate<Renderer> rendFilter = x => true;
 
                     if (makerTabID == 0) {
-                        rendFilter = (Renderer x) => x.NameFormatted() == "cf_O_face";
+                        rendFilter = x => x.NameFormatted() == "cf_O_face";
                     } else if (makerTabID == 1) {
-                        rendFilter = (Renderer x) => x.NameFormatted() == "o_body_a";
+                        rendFilter = x => x.NameFormatted() == "o_body_a";
                     }
 
                     MaterialEditorCharaController MEChaCtrl = chaCtrl.GetController();
@@ -520,11 +522,11 @@ namespace MassShaderEditor.Koikatu {
                         if (AffectChaBody.Value && AffectMiscBodyParts.Value) {
                             SetCharaProperties(ctrl.GetController(), ociChar, 0, ObjectType.Character, _value);
                         } else if (AffectChaBody.Value) {
-                            Predicate<Renderer> rendFilter = (Renderer x) => new List<string> { "cf_o_face", "o_body_a" }.Contains(x.NameFormatted().ToLower());
+                            Predicate<Renderer> rendFilter = x => new List<string> { "cf_o_face", "o_body_a" }.Contains(x.NameFormatted().ToLower());
                             if (SetCharaProperties(ctrl.GetController(), ociChar, 0, ObjectType.Character, _value, rendFilter) && fetchValue)
                                 return true;
                         } else if (AffectMiscBodyParts.Value) {
-                            Predicate<Renderer> rendFilter = (Renderer x) => !new List<string> { "cf_o_face", "o_body_a" }.Contains(x.NameFormatted().ToLower());
+                            Predicate<Renderer> rendFilter = x => !new List<string> { "cf_o_face", "o_body_a" }.Contains(x.NameFormatted().ToLower());
                             if (SetCharaProperties(ctrl.GetController(), ociChar, 0, ObjectType.Character, _value, rendFilter) && fetchValue)
                                 return true;
                         }
@@ -548,11 +550,17 @@ namespace MassShaderEditor.Koikatu {
                         // Modify accessories
                         if (AffectChaHair.Value || AffectChaAccs.Value) {
                             for (int i = 0; i < ctrl.objAccessory.Length; i++) {
-                                Predicate<Material> matFilter = (Material x) =>
-                                    (AffectChaHair.Value && (x.shader.NameFormatted().ToLower().Contains("hair") || x.NameFormatted().ToLower().Contains("hair"))) ||
-                                    (AffectChaAccs.Value && !(x.shader.NameFormatted().ToLower().Contains("hair") || x.NameFormatted().ToLower().Contains("hair")));
-                                if (SetCharaProperties(ctrl.GetController(), ociChar, i, ObjectType.Accessory, _value, matFilter) && fetchValue)
+                                Predicate<Material> matFilter = x =>
+                                    (AffectChaHair.Value
+                                        && (x.shader.NameFormatted().ToLower().Contains("hair")
+                                            || x.NameFormatted().ToLower().Contains("hair")))
+                                    || (AffectChaAccs.Value
+                                        && !(x.shader.NameFormatted().ToLower().Contains("hair")
+                                            || x.NameFormatted().ToLower().Contains("hair")));
+                                if (SetCharaProperties(ctrl.GetController(), ociChar, i, ObjectType.Accessory, _value, matFilter) 
+                                    && fetchValue) {
                                     return true;
+                                }
                             }
                         }
                     }
@@ -896,16 +904,16 @@ namespace MassShaderEditor.Koikatu {
                         List<float[]> offsets = new List<float[]>();
                         List<float[]> scales = new List<float[]>();
                         var ctrl = KKAPI.Studio.StudioObjectExtensions.GetChaControl(ociChar);
-                        if (AffectChaBody.Value && AffectMiscBodyParts.Value) GetCharaTexture(ctrl.GetController(), 0, ObjectType.Character, setName, (x) => true, (x) => true, ref bytes, ref textures, ref offsets, ref scales);
+                        if (AffectChaBody.Value && AffectMiscBodyParts.Value) GetCharaTexture(ctrl.GetController(), 0, ObjectType.Character, setName, x => true, x => true, ref bytes, ref textures, ref offsets, ref scales);
                         else if (AffectChaBody.Value) GetCharaTexture(ctrl.GetController(), 0, ObjectType.Character, setName,
-                            (x) => true, (Renderer x) => new List<string> { "cf_O_face", "o_body_a" }.Contains(x.NameFormatted().ToLower()), ref bytes, ref textures, ref offsets, ref scales);
+                            x => true, x => new List<string> { "cf_O_face", "o_body_a" }.Contains(x.NameFormatted().ToLower()), ref bytes, ref textures, ref offsets, ref scales);
                         else if (AffectMiscBodyParts.Value) GetCharaTexture(ctrl.GetController(), 0, ObjectType.Character, setName,
-                            (x) => true, (Renderer x) => !new List<string> { "cf_O_face", "o_body_a" }.Contains(x.NameFormatted().ToLower()), ref bytes, ref textures, ref offsets, ref scales);
-                        if (AffectChaHair.Value) for (int i = 0; i < ctrl.objHair.Length; i++) GetCharaTexture(ctrl.GetController(), i, ObjectType.Hair, setName, (x) => true, (x) => true, ref bytes, ref textures, ref offsets, ref scales);
-                        if (AffectChaClothes.Value) for (int i = 0; i < ctrl.objClothes.Length; i++) GetCharaTexture(ctrl.GetController(), i, ObjectType.Clothing, setName, (x) => true, (x) => true, ref bytes, ref textures, ref offsets, ref scales);
+                            x => true, x => !new List<string> { "cf_O_face", "o_body_a" }.Contains(x.NameFormatted().ToLower()), ref bytes, ref textures, ref offsets, ref scales);
+                        if (AffectChaHair.Value) for (int i = 0; i < ctrl.objHair.Length; i++) GetCharaTexture(ctrl.GetController(), i, ObjectType.Hair, setName, x => true, x => true, ref bytes, ref textures, ref offsets, ref scales);
+                        if (AffectChaClothes.Value) for (int i = 0; i < ctrl.objClothes.Length; i++) GetCharaTexture(ctrl.GetController(), i, ObjectType.Clothing, setName, x => true, x => true, ref bytes, ref textures, ref offsets, ref scales);
                         for (int i = 0; i < ctrl.objAccessory.Length; i++)
-                            GetCharaTexture(ctrl.GetController(), i, ObjectType.Accessory, setName, (Material x) => (x.shader.NameFormatted().ToLower().Contains("hair") && AffectChaHair.Value) ||
-                                (!x.shader.NameFormatted().ToLower().Contains("hair") && AffectChaAccs.Value), (x) => true, ref bytes, ref textures, ref offsets, ref scales);
+                            GetCharaTexture(ctrl.GetController(), i, ObjectType.Accessory, setName, x => (x.shader.NameFormatted().ToLower().Contains("hair") && AffectChaHair.Value) ||
+                                (!x.shader.NameFormatted().ToLower().Contains("hair") && AffectChaAccs.Value), x => true, ref bytes, ref textures, ref offsets, ref scales);
                         for (int i = 0; i < textures.Count; i++)
                             if (textures[i] != null) {
                                 data = bytes[i];
@@ -923,16 +931,16 @@ namespace MassShaderEditor.Koikatu {
                     if (type == ObjectType.Clothing) slot = makerMenu.ccClothesMenu.GetSelectIndex();
                     if (type == ObjectType.Accessory) slot = makerMenu.ccAcsMenu.GetSelectIndex();
 
-                    Predicate<Renderer> filter = (Renderer x) => true;
+                    Predicate<Renderer> filter = x => true;
                     if (type == ObjectType.Character) {
-                        if (makerTabID == 0) filter = (Renderer x) => x.NameFormatted() == "cf_O_face";
-                        else if (makerTabID == 1) filter = (Renderer x) => x.NameFormatted() == "o_body_a";
+                        if (makerTabID == 0) filter = x => x.NameFormatted() == "cf_O_face";
+                        else if (makerTabID == 1) filter = x => x.NameFormatted() == "o_body_a";
                     }
                     List<byte[]> bytes = new List<byte[]>();
                     List<Texture> textures = new List<Texture>();
                     List<float[]> offsets = new List<float[]>();
                     List<float[]> scales = new List<float[]>();
-                    bool result = GetCharaTexture(chaCtrl.GetController(), slot, type, setName, (x) => true, filter, ref bytes, ref textures, ref offsets, ref scales);
+                    bool result = GetCharaTexture(chaCtrl.GetController(), slot, type, setName, x => true, filter, ref bytes, ref textures, ref offsets, ref scales);
 
                     if (!result) return false;
                     if (setTexAffectTex) {
@@ -1238,3 +1246,4 @@ namespace MassShaderEditor.Koikatu {
         }
     }
 }
+#pragma warning restore IDE0039

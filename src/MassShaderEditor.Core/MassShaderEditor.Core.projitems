@@ -10,7 +10,6 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="$(MSBuildThisFileDirectory)Compatibility.cs" />
-    <Compile Include="..\MassShaderEditor.Core\ColorUtils.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)HookPatch.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)MassShaderEditor.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Extensions.cs" />

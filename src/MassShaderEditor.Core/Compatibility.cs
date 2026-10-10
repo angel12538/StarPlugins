@@ -1,7 +1,7 @@
-﻿using BepInEx;
+﻿using System.Collections.Generic;
 using BepInEx.Bootstrap;
 using ChaCustom;
-using System.Collections.Generic;
+using BepInEx;
 
 namespace MassShaderEditor.Koikatu {
     internal static class Compatibility {

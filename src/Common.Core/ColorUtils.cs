@@ -1,20 +1,22 @@
-﻿using System;
+﻿using UnityEngine;
 using System.Linq;
-using UnityEngine;
+using System;
 
-namespace MassShaderEditor.Koikatu {
-    public static class ColorUtils {
-        public static float[] ToArray(this Color c) {
-            return new float[] { c.r, c.g, c.b, c.a };
-        }
+namespace Common.Core {
+    internal static class ColorUtils {
+        public static Vector4 ToVector(this Color c) => new Vector4(c.r, c.g, c.b, c.a);
+        
+        public static float[] ToArray(this Color c) => new float[] { c.r, c.g, c.b, c.a };
 
         public static Color ToColor(this string _text) {
             int r = ParseHexChar(_text[0]) * 16 + ParseHexChar(_text[1]);
             int g = ParseHexChar(_text[2]) * 16 + ParseHexChar(_text[3]);
             int b = ParseHexChar(_text[4]) * 16 + ParseHexChar(_text[5]);
             int a = ParseHexChar(_text[6]) * 16 + ParseHexChar(_text[7]);
-            return new Color(r/255f, g/255f, b/255f, a/255f);
+            return new Color(r / 255f, g / 255f, b / 255f, a / 255f);
         }
+
+        public static Color ToColor(this Vector4 v) => new Color(v.x, v.y, v.z, v.w);
 
         public static Color ToColor(this float[] a) {
             if (a.Length != 4) throw new ArgumentException("Array must have 4 members!");
@@ -49,6 +51,9 @@ namespace MassShaderEditor.Koikatu {
             return new Color(r, g, b, a);
         }
 
+        // Vector4 already has fuzzy equality
+        public static bool Matches(this Vector4 v1, Vector4 v) => v1 == v;
+
         public static bool Matches(this Color c1, Color c) {
             return (new Vector4(c1.r, c1.g, c1.b, c1.a) - new Vector4(c.r, c.g, c.b, c.a)).magnitude < 1.2f / 255f;
         }
@@ -57,7 +62,7 @@ namespace MassShaderEditor.Koikatu {
             if (!(c1.Length == 4 && c.Length == 4)) throw new ArgumentException("Both arrays must have 4 members!");
             return (new Vector4(c1[0], c1[1], c1[2], c1[3]) - new Vector4(c[0], c[1], c[2], c[3])).magnitude < 1E-05;
         }
-        
+
         private static int ParseHexChar(char c) {
             if (c >= '0' && c <= '9') {
                 return (int)(c - '0');

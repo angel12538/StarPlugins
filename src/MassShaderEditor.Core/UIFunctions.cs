@@ -1,14 +1,14 @@
-﻿using BepInEx;
-using System;
-using System.IO;
-using System.Linq;
-using System.Collections.Generic;
-using KKAPI;
-using ChaCustom;
-using UnityEngine;
-using HarmonyLib;
+﻿using System.Collections.Generic;
 using KKAPI.Utilities;
-using MaterialEditorAPI;
+using System.Linq;
+using UnityEngine;
+using Common.Core;
+using HarmonyLib;
+using ChaCustom;
+using System.IO;
+using BepInEx;
+using System;
+using KKAPI;
 
 namespace MassShaderEditor.Koikatu {
     public partial class MassShaderEditor : BaseUnityPlugin {
@@ -1431,7 +1431,7 @@ namespace MassShaderEditor.Koikatu {
                 float x = Input.mousePosition.x;
                 float y = Screen.height - Input.mousePosition.y + 30f;
                 Rect draw = new Rect(x, y, width+2*winStyle.border.left, height);
-                GUILayout.Window(WinNum("tooltip"), draw, (int id) => { GUILayout.Box(_tip, tipStyle); }, new GUIContent(), winStyle);
+                GUILayout.Window(WinNum("tooltip"), draw, id => { GUILayout.Box(_tip, tipStyle); }, new GUIContent(), winStyle);
                 Redraw(WinNum("tooltip"), draw, redrawNum - 1, true);
             }
         }
@@ -1570,7 +1570,8 @@ namespace MassShaderEditor.Koikatu {
         }
 
         private void GetShaders() {
-            shaders = MaterialEditorPluginBase.XMLShaderProperties.Keys.Where(z => z != "default").Select(z => z.Trim()).ToList();
+            shaders = MaterialEditorAPI.MaterialEditorPluginBase.XMLShaderProperties.Keys
+                .Where(z => z != "default").Select(z => z.Trim()).ToList();
             List<string> toRemove = new List<string>();
             foreach (string shader in favShaders) {
                 if (shaders.Contains(shader)) shaders.Remove(shader);

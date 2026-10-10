@@ -1,7 +1,7 @@
 ﻿using System.Collections.Generic;
+using System.Reflection;
 using UnityEngine;
 using Studio;
-using System.Reflection;
 
 namespace MassShaderEditor.Koikatu {
     public static class Extensions {
