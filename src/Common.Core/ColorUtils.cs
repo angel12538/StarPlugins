@@ -4,9 +4,16 @@ using System;
 
 namespace Common.Core {
     internal static class ColorUtils {
-        public static Vector4 ToVector(this Color c) => new Vector4(c.r, c.g, c.b, c.a);
+        public static Vector4 ToVector(this Color c) => (Vector4)c;
+
+        public static Vector4 ToVector(this float[] a) {
+            if (a.Length != 4) throw new ArgumentException("Array must have 4 members!");
+            return new Vector4(a[0], a[1], a[2], a[3]);
+        }
         
         public static float[] ToArray(this Color c) => new float[] { c.r, c.g, c.b, c.a };
+        
+        public static float[] ToArray(this Vector4 v) => new float[] { v.x, v.y, v.z, v.w };
 
         public static Color ToColor(this string _text) {
             int r = ParseHexChar(_text[0]) * 16 + ParseHexChar(_text[1]);
@@ -16,7 +23,7 @@ namespace Common.Core {
             return new Color(r / 255f, g / 255f, b / 255f, a / 255f);
         }
 
-        public static Color ToColor(this Vector4 v) => new Color(v.x, v.y, v.z, v.w);
+        public static Color ToColor(this Vector4 v) => (Color)v;
 
         public static Color ToColor(this float[] a) {
             if (a.Length != 4) throw new ArgumentException("Array must have 4 members!");
@@ -54,13 +61,22 @@ namespace Common.Core {
         // Vector4 already has fuzzy equality
         public static bool Matches(this Vector4 v1, Vector4 v) => v1 == v;
 
+        private static float eps = 1.2f / 255f;
+
         public static bool Matches(this Color c1, Color c) {
-            return (new Vector4(c1.r, c1.g, c1.b, c1.a) - new Vector4(c.r, c.g, c.b, c.a)).magnitude < 1.2f / 255f;
+            var a = ((Vector4)c1 - (Vector4)c).ToArray();
+            for (int i = 0; i < 4; i++)
+                if (Mathf.Abs(a[i]) >= eps)
+                    return false;
+            return true;
         }
 
         public static bool Matches(this float[] c1, float[] c) {
             if (!(c1.Length == 4 && c.Length == 4)) throw new ArgumentException("Both arrays must have 4 members!");
-            return (new Vector4(c1[0], c1[1], c1[2], c1[3]) - new Vector4(c[0], c[1], c[2], c[3])).magnitude < 1E-05;
+            for (int i = 0; i < 4; i++)
+                if (Mathf.Abs(c1[i] - c[i]) >= eps)
+                    return false;
+            return true;
         }
 
         private static int ParseHexChar(char c) {

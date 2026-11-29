@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <MSBuildAllProjects Condition="'$(MSBuildVersion)' == '' Or '$(MSBuildVersion)' &lt; '16.0'">$(MSBuildAllProjects);$(MSBuildThisFileFullPath)</MSBuildAllProjects>
+    <HasSharedItems>true</HasSharedItems>
+    <SharedGUID>b1f8a643-58fe-4dae-9ece-951c6df8a639</SharedGUID>
+  </PropertyGroup>
+  <PropertyGroup Label="Configuration">
+    <Import_RootNamespace>VSharper</Import_RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="..\VSharper.Core\ConfigManager.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Extensions.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Features\Migration.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)features\Swap.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Features\VanillaRename.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)HookPatch.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)tests\MigrationTest.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)VSharper.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <Folder Include="$(MSBuildThisFileDirectory)Tests\" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="$(MSBuildThisFileDirectory)Resources\vsharper_migration_test.shader" />
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)Resources\vsharper_shaders.unity3d" />
+    <None Include="$(MSBuildThisFileDirectory)Resources\vsharper_texture_operations.shader" />
+    <None Include="$(MSBuildThisFileDirectory)VSharperDoc.pdf">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
+</Project>

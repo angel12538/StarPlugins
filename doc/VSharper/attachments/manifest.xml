@@ -1,0 +1,67 @@
+<manifest schema-ver="1">
+  <guid>dummy.dummy.1</guid>
+  <name>Dummy 1</name>
+  <version>1.0.0</version>
+  <author>Starstorm</author>
+  <description>Dummy Mod</description>
+  <VSharperConfig Name="Test 1">
+    <Migrations>
+      <Template Name="Template1">
+        <Rule Type="Texture" Name="NewMainTex" Formula="_MainTex" />
+      </Template>
+      <Migration From="shader 1" To="shader 2">
+        <Import Name="Template1" />
+        <Rule Type="Color" Name="ShadowColor" Formula="_shadowcolor" />
+        <Rule Type="Float" Name="ExpressionPower" Formula="_exppower" />
+      </Migration>
+      <Migration From="shader 3" To="shader 2">
+        <Import From="shader 1" To="shader 2" />
+        <Rule Type="Float" Name="HighlightPower" Formula="_isHighLight" />
+        <Rule Type="Float" Name="IrisRotation" Formula="_rotation" />
+        <Rule Type="Float" Name="AlphaCutoff" Formula="0.1" />
+        <Rule Type="Float" Name="IrisRotation" Formula="
+          (* 360
+             (? (gt (% _rotation 1) 0.5)
+               (- (% _rotation 1) 1)
+               (% _rotation 1)))" />
+        <Rule Type="Float" Name="EmissionIntensity" Formula="
+          (if (t _EmissionMask) 
+            _EmissionIntensity
+            (if (and (or (!= 0 (.r (c _EmissionColor))) 
+                         (!= 0 (.g (c _EmissionColor)))
+                         (!= 0 (.b (c _EmissionColor))))
+                     (!= 0 (.a (c _EmissionColor))))
+              0
+              _EmissionIntensity))" />
+      </Migration>
+    </Migrations>
+  </VSharperConfig>
+  <VSharperConfig Name="Test 2">
+    <VanillaRenames>
+      <VanillaRename Shader="shader 1">
+        <Rename Type="Float" From="prop 1" To="prop 2" />
+        <Rename Type="Color" From="prop 1" To="prop 2" />
+        <Rename Type="Texture" From="prop 1" To="prop 2" />
+      </VanillaRename>
+      <VanillaRename Shader="shader 2">
+        <Rename Type="Float" From="prop 1" To="prop 2" />
+        <Rename Type="Color" From="prop 1" To="prop 2" />
+        <Rename Type="Texture" From="prop 1" To="prop 2" />
+      </VanillaRename>
+      <VanillaRename Shader="shader 3">
+        <Rename Type="Float" From="prop 1" To="prop 2" />
+        <Rename Type="Float" From="prop 2" To="prop 3" />
+        <Rename Type="Float" From="prop 3" To="prop 4" />
+        <Rename Type="Color" From="prop 1" To="prop 2" />
+        <Rename Type="Texture" From="prop 1" To="prop 2" />
+      </VanillaRename>
+    </VanillaRenames>
+    <Swaps>
+      <Swap Name="Test Swap Set">
+        <Rule From="Shader Forge/toon_eye_lod0" To="New Eye Shader" />
+        <Rule From="Shader Forge/main_skin" To="New Face Shader" OnlyRenderers="cf_O_fa" />
+        <Rule From="Shader Forge/main_skin" To="New Body Shader" ExcludeMaterials="m_face_00" />
+      </Swap>
+    </Swaps>
+  </VSharperConfig>
+</manifest>

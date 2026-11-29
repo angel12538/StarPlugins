@@ -1,16 +1,28 @@
-﻿using BepInEx.Logging;
+﻿using BepInEx.Configuration;
+using BepInEx.Logging;
 
 internal static class Log
 {
     private static ManualLogSource _logSource;
+    private static ConfigEntry<bool> DebugConfig;
 
-    public static void SetLogSource(ManualLogSource logSource)
-    {
+    public static void SetLogSource(ManualLogSource logSource) {
         _logSource = logSource;
     }
 
+    public static void SetDebugConfig(ConfigEntry<bool> configEntry) {
+        DebugConfig = configEntry;
+    }
+
     public static void Info(object data) => _logSource.LogInfo(data);
-    public static void Debug(object data) => _logSource.LogDebug(data);
+    public static void Debug(object data) {
+        if (DebugConfig != null) {
+            if (DebugConfig.Value) _logSource.LogDebug(data);
+        } else {
+            _logSource.LogDebug(data);
+        }
+        
+    }
     public static void Error(object data) => _logSource.LogError(data);
     public static void Fatal(object data) => _logSource.LogFatal(data);
     public static void Message(object data) => _logSource.LogMessage(data);

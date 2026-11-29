@@ -1,7 +1,13 @@
-# StarPlugins
+﻿# StarPlugins
 
 Various plugins for Illusion's Koikatsu / Koikatsu Sunshine games.
 Configuration Manager is recommended to make changing the settings from these plugins easier.
+
+## Vibecoders
+
+If you want to touch my repo with any agent, that's entirely NOT fine by me. I obviously cannot
+actually stop you, so I have just one request: Change the UUID of any plugins from here that
+you decide to modify. I will NOT be accepting any vibecoded PRs. Peace. ✌️
 
 ## How to install
 1. Install the latest build of [BepInEx](https://github.com/BepInEx/BepInEx/releases)

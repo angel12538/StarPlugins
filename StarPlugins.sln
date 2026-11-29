@@ -10,10 +10,6 @@ EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "src", "src", "{BA55B5E5-B0FD-465F-93F2-D73BD193AC86}"
 	ProjectSection(SolutionItems) = preProject
 		src\BuildSettings.Common.props = src\BuildSettings.Common.props
-		src\BuildSettings.KoikatsuSunshine.props = src\BuildSettings.KoikatsuSunshine.props
-		src\BuildSettings.Koikatu.props = src\BuildSettings.Koikatu.props
-		src\BuildSettings.Patcher.props = src\BuildSettings.Patcher.props
-		src\SkipAllRefs.targets = src\SkipAllRefs.targets
 	EndProjectSection
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "repo", "repo", "{29232F8B-47DA-426C-96D0-2BB0978765E2}"
@@ -135,6 +131,14 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MaterialEditorClipboard.Koi
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MaterialEditorClipboard.KoikatsuSunshine", "src\MaterialEditorClipboard.KoikatsuSunshine\MaterialEditorClipboard.KoikatsuSunshine.csproj", "{805587DE-4BE0-4739-7DB9-B7376EE9E85B}"
 EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "VSharper", "VSharper", "{D7FA3EA7-D476-4A4E-93EE-DAE6C32B5F44}"
+EndProject
+Project("{D954291E-2A0B-460D-934E-DC6B0785DB48}") = "VSharper.Core", "src\VSharper.Core\VSharper.Core.shproj", "{B1F8A643-58FE-4DAE-9ECE-951C6DF8A639}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "VSharper.Koikatu", "src\VSharper.Koikatu\VSharper.Koikatu.csproj", "{C46B1D52-3112-8F51-FE7B-01D8E77BF890}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "VSharper.KoikatsuSunshine", "src\VSharper.KoikatsuSunshine\VSharper.KoikatsuSunshine.csproj", "{0FC44C09-10CC-BA9B-FBC4-4C63459C77C9}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -249,6 +253,14 @@ Global
 		{805587DE-4BE0-4739-7DB9-B7376EE9E85B}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{805587DE-4BE0-4739-7DB9-B7376EE9E85B}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{805587DE-4BE0-4739-7DB9-B7376EE9E85B}.Release|Any CPU.Build.0 = Release|Any CPU
+		{C46B1D52-3112-8F51-FE7B-01D8E77BF890}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{C46B1D52-3112-8F51-FE7B-01D8E77BF890}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{C46B1D52-3112-8F51-FE7B-01D8E77BF890}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{C46B1D52-3112-8F51-FE7B-01D8E77BF890}.Release|Any CPU.Build.0 = Release|Any CPU
+		{0FC44C09-10CC-BA9B-FBC4-4C63459C77C9}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{0FC44C09-10CC-BA9B-FBC4-4C63459C77C9}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{0FC44C09-10CC-BA9B-FBC4-4C63459C77C9}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{0FC44C09-10CC-BA9B-FBC4-4C63459C77C9}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -311,6 +323,10 @@ Global
 		{385CE2F2-06A9-42C1-AE50-BA25B1198FB6} = {3FD773B8-5F5A-47DC-A60E-E3502411934F}
 		{093EBF5B-7189-E217-5BF9-79E3404AEF8D} = {3FD773B8-5F5A-47DC-A60E-E3502411934F}
 		{805587DE-4BE0-4739-7DB9-B7376EE9E85B} = {3FD773B8-5F5A-47DC-A60E-E3502411934F}
+		{D7FA3EA7-D476-4A4E-93EE-DAE6C32B5F44} = {BA55B5E5-B0FD-465F-93F2-D73BD193AC86}
+		{B1F8A643-58FE-4DAE-9ECE-951C6DF8A639} = {D7FA3EA7-D476-4A4E-93EE-DAE6C32B5F44}
+		{C46B1D52-3112-8F51-FE7B-01D8E77BF890} = {D7FA3EA7-D476-4A4E-93EE-DAE6C32B5F44}
+		{0FC44C09-10CC-BA9B-FBC4-4C63459C77C9} = {D7FA3EA7-D476-4A4E-93EE-DAE6C32B5F44}
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
 		SolutionGuid = {CECC9C6B-8041-49A1-B7FD-DC89264B7393}
@@ -320,6 +336,8 @@ Global
 		src\Common.Core\Common.Core.projitems*{0682dd54-90a8-449d-80dc-19a025f2a621}*SharedItemsImports = 5
 		src\Common.Core\Common.Core.projitems*{093ebf5b-7189-e217-5bf9-79e3404aef8d}*SharedItemsImports = 5
 		src\MaterialEditorClipboard.Core\MaterialEditorClipboard.Core.projitems*{093ebf5b-7189-e217-5bf9-79e3404aef8d}*SharedItemsImports = 5
+		src\Common.Core\Common.Core.projitems*{0fc44c09-10cc-ba9b-fbc4-4c63459c77c9}*SharedItemsImports = 5
+		src\VSharper.Core\VSharper.Core.projitems*{0fc44c09-10cc-ba9b-fbc4-4c63459c77c9}*SharedItemsImports = 5
 		src\Common.Core\Common.Core.projitems*{12bceef7-38a9-4465-8a6c-43af970c7694}*SharedItemsImports = 5
 		src\KKShadowPatcher.Core\KKShadowPatcher.Core.projitems*{12bceef7-38a9-4465-8a6c-43af970c7694}*SharedItemsImports = 5
 		src\Common.Core\Common.Core.projitems*{1ab37fd0-4861-cd65-156f-edafe9f6885f}*SharedItemsImports = 5
@@ -365,11 +383,14 @@ Global
 		src\CursorIndicator.Core\CursorIndicator.Core.projitems*{9fa45274-9e07-4b06-acc2-dd6e360a8564}*SharedItemsImports = 5
 		src\BetterScaling.Core\BetterScaling.Core.projitems*{af8bc6d8-91af-41eb-8247-975d7632b851}*SharedItemsImports = 5
 		src\Common.Core\Common.Core.projitems*{af8bc6d8-91af-41eb-8247-975d7632b851}*SharedItemsImports = 5
+		src\VSharper.Core\VSharper.Core.projitems*{b1f8a643-58fe-4dae-9ece-951c6df8a639}*SharedItemsImports = 13
 		src\Common.Core\Common.Core.projitems*{b704639f-576a-4458-838c-90ab8f6eea23}*SharedItemsImports = 5
 		src\CursorIndicator.Core\CursorIndicator.Core.projitems*{b704639f-576a-4458-838c-90ab8f6eea23}*SharedItemsImports = 5
 		src\MassShaderEditor.Core\MassShaderEditor.Core.projitems*{bb145cbe-97f1-463d-9432-1a8532f002d6}*SharedItemsImports = 13
 		src\Common.Core\Common.Core.projitems*{bb4e453f-3eb9-45db-8cda-f69b095dbd75}*SharedItemsImports = 5
 		src\MassShaderEditor.Core\MassShaderEditor.Core.projitems*{bb4e453f-3eb9-45db-8cda-f69b095dbd75}*SharedItemsImports = 5
+		src\Common.Core\Common.Core.projitems*{c46b1d52-3112-8f51-fe7b-01d8e77bf890}*SharedItemsImports = 5
+		src\VSharper.Core\VSharper.Core.projitems*{c46b1d52-3112-8f51-fe7b-01d8e77bf890}*SharedItemsImports = 5
 		src\Common.Core\Common.Core.projitems*{c58519a3-6db8-4d21-bb96-94d8f047a2bf}*SharedItemsImports = 5
 		src\ExpressionControl.Core\ExpressionControl.Core.projitems*{c58519a3-6db8-4d21-bb96-94d8f047a2bf}*SharedItemsImports = 5
 		src\ViewpointSwitching.Core\ViewpointSwitching.Core.projitems*{c6a6e09a-1201-49ce-a93c-536b830eabd5}*SharedItemsImports = 13

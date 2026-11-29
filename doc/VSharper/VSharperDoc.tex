@@ -1,0 +1,780 @@
+\documentclass[12pt, a4paper]{article}
+\usepackage[margin=2cm]{geometry}
+\usepackage{listings}
+\usepackage{color}
+\usepackage{float}
+\usepackage{graphicx}
+\usepackage{ragged2e}
+\usepackage{amsmath,amssymb}
+\usepackage{embedfile}
+\usepackage{hypgotoe}
+
+\graphicspath{ {./img/} }
+
+\newcommand*{\embedandlink}[2]{\embedfile{#1}\href{gotoe:embedded=#1}{#2}}
+
+\title{VSharper Documentation v1.0.0}
+\author{For VSharper v1.0.0}
+\date{}
+
+\definecolor{lpurple}{rgb}{0.4,0.0,0.6}
+\definecolor{dblue}{rgb}{0.0,0.0,0.6}
+\definecolor{red}{rgb}{0.6,0.0,0.0}
+
+\lstset{
+  basicstyle=\ttfamily,
+  columns=fullflexible,
+  showstringspaces=false
+}
+
+\lstdefinelanguage{XML}
+{
+  morestring=[b]",
+  morecomment=[s]{<?}{?>},
+  stringstyle=\color{lpurple},
+  identifierstyle=\color{dblue},
+  keywordstyle=\color{red},
+  morekeywords={Name,Shader,From,To,Type}
+}
+
+\begin{document}
+\pagenumbering{gobble}
+\maketitle
+\tableofcontents
+\newpage
+\pagenumbering{arabic}
+
+\section{Overview}
+       
+\subsection{What is VSharper?}
+       
+VSharper is a Shader Swapper-like plugin configurable entirely via zipmod manifest files, which are XML files inside each zipmod.
+To configure VSharper for your mod, simply place a \verb|VSharperConfig| node with your desired options in the \verb|manifest.xml| file's \verb|manifest| node.
+
+\subsection{Features}
+
+\subsubsection{VanillaRename}
+
+Shaders might have properties which fulfill the same role as properties in vanilla shaders but under a different name. This feature enables you to specify these connections, so that when the game tries editing properties under their vanilla names on your specified shader, it'll end up editing the renamed property instead.
+
+\begin{footnotesize}
+\begin{lstlisting}[language=Xml]
+<VSharperConfig Name="Example">
+  <VanillaRenames>
+    <VanillaRename Shader="Starstorm/V#/Skin">
+      <Rename Type="Float" From="DetailNormalMapScale" To="NormalMapDetailScale" />
+      <Rename Type="Float" From="SpeclarHeight" To="SpecularHeight" />
+    </VanillaRename>
+    ...
+  </VanillaRenames>
+</VSharperConfig>
+\end{lstlisting}
+\end{footnotesize}
+
+\justifying
+The above configuration will result in base game functions editing \verb|SpecularHeight| instead of \verb|SpeclarHeight| and \verb|NormalMapDetailScale| instead of \verb|DetailNormalMapScale| on the \\ \verb|Starstorm/V#/Skin| shader.
+
+\subsubsection{Migration}
+
+When switching from one shader to another, it's all but guaranteed that they won't have the same properties, so MaterialEditor's automatic migration will not be sufficient. In such cases, VSharper's Migration feature comes in handy, allowing you to specify complex formulas to take the source shader's properties and translate them into properties of the target shader.
+
+The formulas use polish notation, and come with several caveats and methods to do math and logic, which will be expanded upon later. One such migration:
+
+\begin{footnotesize}
+\begin{lstlisting}[language=Xml]
+<VSharperConfig Name="Example">
+  <Migrations>
+    <Migration From="Shader A" To="Shader B">
+      <Rule Type="Color" Name="ShadowColor" Formula="_shadowcolor" />
+      <Rule Type="Float" Name="IrisRotation" Formula="
+        (* 360 (? (gt (% _rotation 1) 0.5)
+                  (- (% _rotation 1) 1)
+                  (% _rotation 1)))" />
+      <Rule Type="Float" Name="AlphaCutoff" Formula="0.1" />
+    </Migration>
+    <Migration> ... </Migration>
+  </Migrations>
+</VSharperConfig>
+\end{lstlisting}
+\end{footnotesize}
+
+Migration formula specifics are detailed in section \ref{sec:formulas}.
+
+\subsubsection{Swap}
+
+Switching several items from one shader to another is tedious work. The Swap feature allows you to specify rules based on which automatic shader replacement will be performed. Migrations apply to automatic shader replacement.
+
+\begin{footnotesize}
+\begin{lstlisting}[language=Xml]
+<VSharperConfig Name="Example">
+  <Swaps>
+    <Swap Name="Example">
+      <Rule From="Shader A" To="Shader 1" />
+      <Rule From="Shader B" To="Shader 2" ExcludeMaterials="rendA" />
+      <Rule From="Shader B" To="Shader 3" OnlyRenderers="rend1,rend2" />
+      ...
+    </Swap>
+  </Swaps>
+</VSharperConfig>
+\end{lstlisting}
+\end{footnotesize}
+
+As the example shows, materials and renderers can be exluded from or filtered for during the replacement by their name.
+
+\subsubsection{V\#-specific}
+
+VSharper includes automation specific to V\# which automatically sets some shader properties when toggling the ALPHA and FRONT keywords. This automation cannot be configured, but it can be disabled in the plugin settings.
+
+\subsection{Settings}
+
+In the plugin settings, you can:
+
+\begin{itemize}
+\item Choose whether available VanillaRename and Migration features from each loaded\\\verb|VSharperConfig| are active or not
+\item Whether V\#-specific keyword automations are enabled/disabled
+\item What format and quality to use when encoding textures that are automatically generated during migrations; these can heavily affect final card size
+\begin{itemize}
+\item Quality only applies to the Webp format, where 100\% means lossless encoding
+\end{itemize}
+\item The currently active ruleset for the Swap feature, as well as the hotkey to trigger it
+\end{itemize}
+
+\begin{figure}[H]
+\includegraphics[scale=0.5]{img/settings.png} 
+\centering
+\caption{VSharper plugin settings}
+\end{figure}
+
+\section{Configuration}
+
+\subsection{VSharperConfig}
+
+As previously mentioned, configuration starts with the \verb|VSharperConfig| node. Each manifest file can contain any number of these config nodes. They have just one property:
+
+\begin{itemize}
+\item VSharperConfig: Container element for one configuration set. May contain one of each feature's container elements, detailed in their own section.
+\subitem{-} Name: Globally unique for every loaded VSharperConfig
+\end{itemize}
+
+\subsection{VanillaRename}
+
+VanillaRename serves to re-target base game shader edits to fit other shaders with similar functions but differently named properties. 
+
+\vspace{4mm}
+\centering
+$\verb|VSharperConfig|\rightarrow\verb|VanillaRenames|\rightarrow\verb|VanillaRename|\rightarrow\verb|Rename|$
+
+\justifying
+\begin{itemize}
+\item VanillaRenames: A container element without any properties, may contain several
+\item VanillaRename: A list of renamed properties for one shader
+\subitem{-} Shader: Which shader the renames are for
+\item Rename: Specifies one renamed property
+\subitem{-} Type: Float / Color / Vector / Texture
+\subitem{-} From: Case-sensitive name of the original property (without the leading \_)
+\subitem{-} To: Case-sensitive name of the renamed property (without the leading \_)
+\end{itemize}
+
+\subsection{Migration}
+
+Migration specifies rules for transforming properties of the source shader through potentially complex formulas into properties of the target shader.
+
+\vspace{4mm}
+\centering
+\begin{tabular}{c c}
+  $\verb|VSharperConfig|\rightarrow\verb|Migrations|\rightarrow$
+  &
+  \begin{tabular}{c}
+    \begin{tabular}{c c}
+      $\verb|Template|\rightarrow$
+      &
+      \begin{tabular}{c}
+        \verb|Import| \\
+        \verb|Rule|
+      \end{tabular}
+    \end{tabular} \\
+    \begin{tabular}{c c}
+      $\verb|Migration|\rightarrow$
+      &
+      \begin{tabular}{c}
+        \verb|Import| \\
+        \verb|Rule|
+      \end{tabular}
+    \end{tabular}
+  \end{tabular}
+\end{tabular}
+
+\justifying
+\begin{itemize}
+\item Migrations: A container element without any properties
+\item Template: A set of rules that can be imported to other migrations
+\subitem{-} Name: Unique, used to identify when importing
+\item Migration: A list of rules for migrating between two shaders
+\subitem{-} From: The source shader
+\subitem{-} To: The target shader
+
+\vspace{10mm}
+... (continued on next page)
+
+\newpage
+\item Import: A set of rules to be used within this Template/Migration that was defined before. Migration nodes can import from all Template nodes and Migration nodes defined before them in the list, while Template nodes can only import from other Template nodes defined before them in the list
+\subitem{-} Name: Optional. Use when importing from a Template node
+\subitem{-} From: Optional. Use together with To to import from a Migration node
+\subitem{-} To: Optional. Use together with From to import from a Migration node
+\subitem{-} Usage of Name and To/From together is undefined and should be avoided
+\item Rule: Specifics on how to set a particular property upon migration
+\subitem{-} Type: Float / Color / Vector / Texture / TexST / Keyword
+\subitem{-} Name: Case-sensitive name of the property being set (without the leading \_)
+\subitem{-} Formula: A constant or formula for calculating the value to be set
+\subsubitem{-} Formula specifics are detailed in section \ref{sec:formulas}
+\item Migrations resulting in null as the final value will leave the targeted property at its default value, i.e. will not set any override in MaterialEditor
+\end{itemize}
+
+\subsection{Swap}
+
+Swap presets are a list of rules for going from one shader set to another.
+
+\vspace{4mm}
+\centering
+$\verb|VSharperConfig|\rightarrow\verb|Swaps|\rightarrow\verb|Swap|\rightarrow\verb|Rule|$
+
+\justifying
+\begin{itemize}
+\item Swaps: A container element without any properties
+\item Swap: A list of rules for shader replacement
+\subitem{-} Name: For identifying this preset, globally unique
+\item Rule: A filtered shader replacement rule
+\subitem{-} From: Shader to be swapped from
+\subitem{-} To: Shader to be swapped to
+\subitem{-} OnlyMaterials: Optional. Comma-separated material filter (or)
+\subitem{-} OnlyRenderers: Optional. Comma-separated renderer filter (or)
+\subitem{-} ExcludeMaterials: Optional. Comma-separated material exclusions (and)
+\subitem{-} ExcludeRenderers: Optional. Comma-separated renderer exclusions (and)
+\item Material/renderer filters and exclusions can contain entire material/renderer names, or only parts, and are case-sensitive 
+\item For every swap the rules are read top to bottom as specified in the manifest, and the first matching rule is used
+\end{itemize}
+
+\newpage
+\section{Migration Formulas}\label{sec:formulas}
+
+Formulas use polish notation, so for example $1 + 2$ looks like \verb|(+ 1 2)| instead. Within parentheses, in the \textbf{first} position is always the \textbf{method}, and the \textbf{rest} of the elements within are the \textbf{arguments}. Arguments can be specified in three ways:
+
+\begin{itemize}
+\item Literal: A static value like \verb|1.52|, \verb|e| or \verb|#red|
+\item Property: Read a shader property from the source shader like \verb|_MainTex|
+\item Another method's output: \verb|(+ 2 (- 3 1))|
+\end{itemize}
+
+\subsection{Node type: Literal}
+
+Literal nodes contain a static value, which can be a Float / Color / Vector / Texture / Boolean, or null. There are several macros for each type of value, which are all case-insensitive. A special macro is:
+
+\begin{itemize}
+\item \verb|null / nil|: Null value. As a macro, it is of "Float" type by default. Will propagate outwards from most methods as null.
+\end{itemize}
+
+\subsubsection{Float}
+
+Floats can be input in any format recognised by \verb|float.TryParse|, such as \verb|123.456| and \verb|1.25E+02|. Furthermore, there are some special macros for useful float values:
+
+\begin{itemize}
+\item \verb|pi|: 3.14159265358979, aka the value of pi.
+\item \verb|phi|: 1.618033988, the golden ratio.
+\item \verb|e|: 2.718281828, Euler's number.
+\item \verb|eps|: 1E-06, a certified small number that can be useful in some edge-cases.
+\end{itemize}
+
+\subsubsection{Color}
+
+Colors can only be input as literals via color macros. (Including the \# mark)
+
+\begin{itemize}
+\item \verb|#clear|: $(0,0,0,0)$ transparent
+\item \verb|#red|: $(1,0,0,1)$ pure red
+\item \verb|#green|: $(0,1,0,1)$ pure green
+\item \verb|#blue|: $(0,0,1,1)$ pure blue
+\item \verb|#cyan|: $(0,1,1,1)$ cyan (blue + green)
+\item \verb|#magenta|: $(1,0,1,1)$ magenta (red + blue)
+\item \verb|#yellow|: $(1,1,0,1)$ yellow (red + green)
+\item \verb|#black|: $(0,0,0,1)$ pure black
+\item \verb|#gray / #grey|: $(0.5,0.5,0.5,1)$ middle gray
+\item \verb|#white|: $(1,1,1,1)$ pure white
+\end{itemize}
+
+\subsubsection{Vector}
+
+Vectors can only be input as literals via vector macros. (Including the \# mark)
+
+\begin{itemize}
+\item \verb|#v_zero / #v_0|: $(0,0,0,0)$ Zero vector
+\item \verb|#v_one / #v_1|: $(1,1,1,1)$ One vector
+\item \verb|#v_x/y/z/w|: Any combination of x/y/z/w (in this order) will yield a vector with those components set to 1, the others to 0. For example \verb|#v_xzw| = $(1,0,1,1)$
+\end{itemize}
+
+\subsubsection{Texture}
+
+Textures can only be input as literals via texture macros (Including the \# mark). These will be 1×1 textures of the specified color.
+
+\begin{itemize}
+\item \verb|#t_clear|: $(0,0,0,0)$ transparent
+\item \verb|#t_red|: $(1,0,0,1)$ pure red
+\item \verb|#t_green|: $(0,1,0,1)$ pure green
+\item \verb|#t_blue|: $(0,0,1,1)$ pure blue
+\item \verb|#t_cyan|: $(0,1,1,1)$ cyan (blue + green)
+\item \verb|#t_magenta|: $(1,0,1,1)$ magenta (red + blue)
+\item \verb|#t_yellow|: $(1,1,0,1)$ yellow (red + green)
+\item \verb|#t_black|: $(0,0,0,1)$ pure black
+\item \verb|#t_gray / #t_grey|: $(0.5,0.5,0.5,1)$ middle gray
+\item \verb|#t_white|: $(1,1,1,1)$ pure white
+\end{itemize}
+
+\subsection{Node type: Property}
+
+Property nodes read a property from the source shader and pass along its value. By default, the type of property the node will read matches the type of the property the formula is for, so for example \verb|_ShadowColor| on a formula in a \verb|Float| Migration Rule will try to read a \verb|Float| property called \verb|_ShadowColor|, even though it's a color property. To fix this, you have to specify the type of property to be read, for our example as \verb|(c _ShadowColor)|, in order to read the \verb|Color| property by the same name instead. The types of property to be read can be specified with: \verb|f / n / c / v / t / k / b|; more on that in sections \ref{method:firstConstructor} through \ref{method:lastConstructor}.
+
+\begin{itemize}
+\item The property can be read as: \verb|_<name>|, for example \verb|_MainTex|, which is case-sensitive
+\item If the property doesn't exist on the shader, \verb|null| will be returned instead
+\item Texture scaling/translation will be returned as a Vector, where the \verb|xy| components correspond to the scaling, and the \verb|zw| components correspond to the translation
+\item Attempting to read a Keyword property that doesn't exist on a shader will always return \verb|false|, because there's no way to determine if a shader keyword exists, only if it exists and is enabled
+\end{itemize}
+
+\subsection{Node type: Method}\label{subsec:method}
+
+Methods are ways to operate on one or more arguments and return a single computed value. Most methods will return \verb|null| when they encounter it as an argument. Special handling of null will be detailed within specific method descriptions.
+
+Method section names contain within parentheses the names that they go by, which are case-insensitive. For example (+, add) means that the Add function accepts both \verb|(+ 1 2)| and \verb|(add 1 2)|.
+
+Method descriptions will list their valid input sequences, their output type for that sequence, and what they do with their arguments in that case. Inputs within parentheses such as (Color, Float) indicate that they can be input in any order. 
+
+Argument items separated by '$/$' mean any of them are accepted. Method descriptions containing $a_n$ refer to this generic argument being used. Otherwise, $f_i$ means Float, $c_i$ means Color, $v_i$ means Vector, $t_i$ means Texture, $b_i$ means Boolean, and $ch_i$ means TexChannel.
+
+Texture outputs will always be clamped to the $0-1$ interval on all channels.
+
+\subsubsection{Add (+, add)}
+
+Sums its arguments.
+
+\begin{itemize}
+\item n × Boolean $\rightarrow$ Boolean: Works like "or"
+\item n × Float $\rightarrow$ Float: $f_1 + f_2 + ... + f_n$
+\item n × Color $\rightarrow$ Color: $c_1 + c_2 + ... + c_n$, no special color logic, see section \ref{method:color} for better color handling
+\item n × Vector $\rightarrow$ Vector: $v_1 + v_2 + ... + v_3$
+\item 2 × Texture $\rightarrow$ Texture: $t_1 + t_2$, including alpha
+\item (Color, Texture) $\rightarrow$ Texture: $t + c$, including alpha
+\item (Float, Texture) $\rightarrow$ Texture: $t + f$, including alpha
+\item (TexChannel, Texture) $\rightarrow$ Texture: $t + ch$, where $ch$ will function like an array of float values
+\end{itemize}
+
+\subsubsection{Subtract (-, sub, subtract)}
+
+Negates its one argument, or subtracts the rest of the arguments from the first argument.
+
+\begin{itemize}
+\item Float / Color / Vector $\rightarrow$ Float / Color / Vector:  \verb|-a|
+\item n × Float $\rightarrow$ Float: $f_1 - f_2 - f_3 - ... - f_n$
+\item n × Color $\rightarrow$ Color: $c_1 - c_2 - c_3 - ... - c_n$
+\item n × Vector $\rightarrow$ Vector: $v_1 - v_2 - v_3 - ... - v_n$
+\item 2 × Texture $\rightarrow$ Texture: $t_1 - t_2$, including alpha
+\item (Color, Texture) $\rightarrow$ Texture: $t - c$ or $c - t$, including alpha
+\item (Float, Texture) $\rightarrow$ Texture: $t - f$ or $f - t$, including alpha
+\item (TexChannel, Texture) $\rightarrow$ Texture: $t - ch$ or $ch - t$, where $ch$ will function like an array of float values
+\end{itemize}
+
+\subsubsection{Multiply (*, ×, x, mul, mult, multiply)}
+
+Multiplies its arguments together.
+
+\begin{itemize}
+\item n × Boolean $\rightarrow$ Boolean: Works like "and"
+\item n × Float $\rightarrow$ Float: $f_1 \cdot f_2 \cdot ... \cdot f_n$
+\item n × Color $\rightarrow$ Color: $c_1 \cdot c_2 \cdot ... \cdot c_n$, no special color logic, see section \ref{method:color} for better color handling
+\item n × Vector $\rightarrow$ Vector: $v_1 \cdot v_2 \cdot ... \cdot v_n$, element-wise
+\item 2 × Texture $\rightarrow$ Texture: $t_1 \cdot t_2$, including alpha
+\item 2 × TexChannel $\rightarrow$ TexChannel: $ch_1 \cdot ch_2$, element-wise
+\item (Float, Color) $\rightarrow$ Color: $f \cdot c$
+\item (Float, Vector) $\rightarrow$ Vector: $f \cdot v$
+\item (Float, Texture) $\rightarrow$ Texture: $f \cdot t$
+\item (Color, Texture) $\rightarrow$ Texture: $c \cdot t$
+\item (Vector, Texture) $\rightarrow$ Texture: $v \cdot t$
+\item (TexChannel, Texture) $\rightarrow$ Texture: $ch \cdot t$, where $ch$ acts like an array of float values
+\item (TexChannel, Color) $\rightarrow$ Texture: $ch \cdot c$, where $ch$ acts like an array of float values
+\item (TexChannel, Float) $\rightarrow$ TexChannel: $f \cdot ch$
+\end{itemize}
+
+\subsubsection{Divide (/, div, divide)}
+
+Divides its first argument by the rest.
+
+\begin{itemize}
+\item n × Float $\rightarrow$ Float: $f_1 / f_2 / ... / f_n$
+\item n × Vector $\rightarrow$ Vector: $v_1 / v_2 / ... / v_n$
+\item Color, Float $\rightarrow$ Color: $c / f$, no special color logic, see section \ref{method:color} for better color handling
+\item Vector, Float $\rightarrow$ Vector: $v / f$
+\item Texture, Float $\rightarrow$ Texture: $t / f$
+\end{itemize}
+
+\subsubsection{And (\&\&, and)}\label{method:and}
+
+Accepts any number of arguments. Evaluates its inputs for "truthiness", turning them into booleans, and returns true only if all of its arguments evaluate to true. Null is handled as being false. The way the different value types are evaluated is the following:
+
+\begin{itemize}
+\item Boolean: If \verb|null| then \verb|false|, otherwise unchanged
+\item Float: $f \neq \verb|null|$ and $|f| > 10^{-5}$
+\item Color / Vector / Texture / TexChannel: $\verb|a| \neq \verb|null|$
+\end{itemize}
+
+\subsubsection{Or (\texorpdfstring{$||$, or}{||, or})}
+
+Accepts any number of arguments. Evaluates "truthiness" as described in section \ref{method:and}, and returns true if  any of the arguments are truthy.
+
+\subsubsection{Not (!, not)}
+
+Accepts one argument, evaluates it for "truthiness" as described in section \ref{method:and}, then returns its inverted value.
+
+\subsubsection{Min (min, minimum)}
+
+Returns the "least" of the arguments, piece-wise for those of multiple values.
+
+\begin{itemize}
+\item n × Float $\rightarrow$ Float: $min(f_1,f_2,...,f_n)$
+\item n × Color $\rightarrow$ Color: $Color(min(c_1.r,c_2.r,...,c_n.r), min(c_1.g,...), ...)$
+\item n × Vector $\rightarrow$ Vector: $Color(min(v_1.x,v_2.x,...,v_n.x), min(v_1.y,...), ...)$
+\item (Color, Float) $\rightarrow$ Color: $Vector(min(c.r,f), min(c.g,f), ...)$
+\item (Vector, Float) $\rightarrow$ Vector: $Vector(min(v.x,f), min(v.y,f), ...)$
+\end{itemize}
+
+\subsubsection{Max (max, maximum)}
+
+Returns the "largest" of the arguments, piece-wise for those of multiple values.
+
+\begin{itemize}
+\item n × Float $\rightarrow$ Float: $max(f_1,f_2,...,f_n)$
+\item n × Color $\rightarrow$ Color: $Color(max(c_1.r,c_2.r,...,c_n.r), max(c_1.g,...), ...)$
+\item n × Vector $\rightarrow$ Vector: $Color(max(v_1.x,v_2.x,...,v_n.x), max(v_1.y,...), ...)$
+\item (Color, Float) $\rightarrow$ Color: $Vector(max(c.r,f), max(c.g,f), ...)$
+\item (Vector, Float) $\rightarrow$ Vector: $Vector(max(v.x,f), max(v.y,f), ...)$
+\end{itemize}
+
+\subsubsection{Clamp (clamp)}
+
+Clamps the first value between a minimum and maximum value provided.
+
+\begin{itemize}
+\item 3 × Float $\rightarrow$ Float: $clamp(f_1, f_2, f_3) = min(max(f_1, f_2), f_3)$
+\item 3 × Color $\rightarrow$ Color: Clamps each component of $c_1$ between those of $c_2$ and $c_3$
+\item 3 × Vector $\rightarrow$ Vector: Clamps each component of $v_1$ between those of $v_2$ and $v_3$
+\item Color, Float, Float $\rightarrow$ Color: Clamps each component of $c$ between $f_1$ and $f_2$
+\item Vector, Float, Float $\rightarrow$ Vector: Clamps each component of $v$ between $f_1$ and $f_2$
+\end{itemize}
+
+\subsubsection{Floor (fl, floor)}
+
+The floor value of the input.
+
+\begin{itemize}
+\item Float $\rightarrow$ Float: $\lfloor f \rfloor$
+\end{itemize}
+
+\subsubsection{Ceiling (cl, ceil)}
+
+The ceiling value of the input.
+
+\begin{itemize}
+\item Float $\rightarrow$ Float: $\lceil f \rceil$
+\end{itemize}
+
+\subsubsection{Round (round)}
+
+Rounds the value to whole, or the given number of digits.
+
+\begin{itemize}
+\item Float $\rightarrow$ Float: $round(f)$
+\item 2 × Float $\rightarrow$ Float: $round(f_1, round(f_2))$
+\end{itemize}
+
+\subsubsection{Power (\^{}, pow, power)}
+
+Makes power functionality available in formulas.
+
+\begin{itemize}
+\item Float $\rightarrow$ Float: $e^f$
+\item 2 × Float $\rightarrow$ Float: $f_1^{f_2}$
+\item Color, Float $\rightarrow$ Color: $Color(c.r^f, c.g^f, c.b^f, c.a^f)$
+\item Vector, Float $\rightarrow$ Vector: $Color(v.x^f, v.y^f, v.z^f, v.w^f)$
+\end{itemize}
+
+\subsubsection{Logarithm (log, logarithm)}
+
+Makes logarithm functionality available in formulas.
+
+\begin{itemize}
+\item Float $\rightarrow$ Float: $ln(f)$
+\item 2 × Float $\rightarrow$ Float: $log_{f_2}(f_1)$
+\item Color, Float $\rightarrow$ Color: $Color(log_f(c.r), log_f(c.g), log_f(c.b), log_f(c.a))$
+\item Vector, Float $\rightarrow$ Vector: $Vector(log_f(v.x), log_f(v.y), log_f(v.z), log_f(v.w))$
+\end{itemize}
+
+\subsubsection{Root (r, root, sqrt)}
+
+Provides (square) root functionality.
+
+\begin{itemize}
+\item Float $\rightarrow$ Float: $\sqrt{f}$
+\item 2 × Float $\rightarrow$ Float: $\sqrt[f_2]{f_1}$
+\item Color, Float $\rightarrow$ Color: $Color(\sqrt[f]{c.r}, \sqrt[f]{c.g}, ...)$
+\item Vector, Float $\rightarrow$ Vector: $Vector(\sqrt[f]{v.x}, \sqrt[f]{v.y}, ...)$
+\end{itemize}
+
+\subsubsection{Abs (abs, absolute)}
+
+Takes the absolute value of its argument. 
+
+\begin{itemize}
+\item Float / Color / Vector $\rightarrow$ Float / Color / Vector: $|a|$ (piecewise, for complex types)
+\end{itemize}
+
+\subsubsection{Modulo (\%, mod, modulo, rem, remainder)}
+
+Returns the remainder of the first argument above the largest whole number multiple of the second argument.
+
+\begin{itemize}
+\item 2 × Float $\rightarrow$ Float: $f_1 - \lfloor \frac{f_1}{f_2} \rfloor f_2$
+\end{itemize}
+
+\subsubsection{Num (n, num, number, f, float)}\label{method:firstConstructor}
+
+Constructs a Float from its argument. Will always output Float.
+
+\begin{itemize}
+\item A Property node as argument will be made to read a Float value from the shader
+\item Float: Passes through $f$ unchanged.
+\item Boolean: If $b \neq \verb|null|$, then $b = true \rightarrow 1, b = false \rightarrow 0$, otherwise \verb|null|
+\end{itemize}
+
+\subsubsection{Col (c, col, color)}\label{method:color}
+
+Constructs a Color from its arguments. Will always output Color.
+
+\begin{itemize}
+\item A Property node as argument will be made to read a Color value from the shader
+\item Float: $Color(f,f,f,1)$
+\item Color: Passes $c$ through unchanged.
+\item Vector: $Color(v.x, v.y, v.z, v.w)$
+\item 2 × Float: $Color(f_1,f_1,f_1,f_2)$
+\item 3 × Float: $Color(f_1,f_2,f_3,1)$
+\item 4 × Float: $Color(f_1,f_2,f_3,f_4)$
+\end{itemize}
+
+In addition to basic construction functionality, the Col method has submethods, which can be accessed by putting \verb|.<submethod>| after the method name, for example: \verb|c.+|
+
+These submethods have additional options for alpha and saturation handling. By default, they will clamp results to the $0-1$ interval, and the alpha of the result will always be the alpha of the first color argument, unchanged. To disable saturation, add \verb|s| to the submethod name, and to disable alpha coercion, add \verb|a| to the submethod name following an underscore, for example: \verb|col.add_sa| The order of \verb|s| and \verb|a| is of no consequence.
+
+ Available submethods for handling color-specific operations:
+
+\begin{itemize}
+\item \verb|+/add| : Adds to the Color
+\subitem{}(Float, Color) $\rightarrow c+f$
+\subitem{}n × Color $\rightarrow c_1+c_2+...+c_n$
+\item \verb|-/sub/subtract| : Subtracts from the Color
+\subitem{}(Float, Color) $\rightarrow c-f$
+\subitem{}n × Color $\rightarrow c_1-c_2-...-c_n$
+
+\vspace{10mm}
+... (continued on next page)
+
+\item \verb|*/mul/mult/multiply| : Multiplies the Color
+\subitem{}(Float,Color) $\rightarrow c \cdot f$
+\subitem{}n × Color $\rightarrow c_1 \cdot c_2 \cdot ... \cdot c_n$
+\item \verb|%/mix/average| : Mixes Colors
+\subitem Color, Color, Float $\rightarrow c_1 \cdot (1-f)+c_2 \cdot f$
+\subitem n × Color $\rightarrow \frac{c_1+c_2+...+c_n}{n}$
+\end{itemize}
+
+\subsubsection{Vec (v, vec, vector)}
+
+Constructs a Vector from its arguments. Will always output Vector.
+
+\begin{itemize}
+\item A Property node as argument will be made to read a Vector value from the shader
+\item Float: $Vector(f,f,f,f)$
+\item Color: $Vector(c.r,c.g,c.b,c.a)$
+\item Vector: Passes $v$ through unchanged
+\item 4 × Float: $Vector(f_1,f_2,f_3,f_4)$
+\end{itemize}
+
+\subsubsection{Tex (t, tex, texture)}
+
+Constructs a Texture from its arguments. Will always return a Texture.
+
+\begin{itemize}
+\item A Property node as argument will be made to read a Texture value from the shader
+\item Float: 1×1 Texture of $Color(f,f,f,1)$ color
+\item Color: 1×1 Texture of $c$ color
+\item Texture: Passes $t$ through unchanged
+\item TexChannel: Creates Colors from $ch$ via $Color(ch,ch,ch,1)$
+\item 2 × Float: 1×1 Texture of $Color(f_1,f_1,f_1,f_2)$ color
+\item 2 × (Float / Color / Vector / Texture / TexChannel): Constructs colors from the two arguments, where the $a_1$ is used for the RGB channels, and $a_2$ for the alpha channel
+\item 3 × (Float / Color / Vector / Texture / TexChannel): Constructs colors from the three arguments, where the $a_1/a_2/a_3$ are used for the RGB channels, alpha is set to 1
+\item 4 × (Float / Color / Vector / Texture / TexChannel): Constructs colors from the four arguments, where the $a_1/a_2/a_3/a_4$ are used for the RGBA channels, respectively
+\end{itemize}
+
+\subsubsection{Bool (k, kw, keyword, b, bool, boolean)}\label{method:lastConstructor}
+
+Constructs a Boolean from its arguments. Will always return a Boolean.
+
+\begin{itemize}
+\item A Property node as argument will be made to read a Boolean value from the shader
+\item Boolean: Passes $b$ through unchanged
+\item Float / Color / Vector / Texture / TexChannel: Evaluates for "truthiness" as described in section \ref{method:and}
+\end{itemize}
+
+\subsubsection{Dot (\texorpdfstring{.$<component>$}{.component})}
+
+Extracts components of complex types, or sets them to the given value in case it's used with 2 inputs. The components can be specified as follows: $r,g,b,a,x,y,z,w$ (e.g.: \verb|.g| or \verb|.w|)
+
+\begin{itemize}
+\item Color $\rightarrow$ Float: Extracts the corresponding channel
+\item Vector $\rightarrow$ Float: Extracts the corresponding component
+\item Texture $\rightarrow$ TexChannel: Extracts the corresponding channel
+\item Color, Float $\rightarrow$ Color: Sets the specified channel of $c$ to $f$
+\item Vector, Float $\rightarrow$ Vector: Sets the specified component of $v$ to $f$
+\item Texture, Float / Color / Vector / Texture / TexChannel: Sets the specified channel of $t$ to $f$ or $ch$, or the corresponding component from $c$, $t$ or $v$
+\end{itemize}
+
+\subsubsection{If (?, if, branch)}
+
+Can be used with 2 or 3 arguments. It evaluates its first argument as a Boolean, according to the way described in \ref{method:and}, and returns either its second argument or, depending on there being a third argument, the third argument or null.
+
+\subsubsection{Equal (=, eq, equals)}
+
+Takes any positive number of arguments. Returns true only if they all match.
+
+\subsubsection{NotEqual (!=, neq, notequals)}
+
+Takes any positive number of arguments. Returns true only if they don't all match.
+
+\subsubsection{LessThan (lt, less)}
+
+Returns true if argument 1 is less than argument 2.
+
+\begin{itemize}
+\item 2 × Float $\rightarrow$ Boolean: $f_1<f_2$
+\end{itemize}
+
+\subsubsection{GreaterThan (gt, more)}
+
+Returns true if argument 1 is greater than argument 2.
+
+\begin{itemize}
+\item 2 × Float $\rightarrow$ Boolean: $f_1>f_2$
+\end{itemize}
+
+\subsubsection{LessOrEqual (le, lesseq)}
+
+Returns true if argument 1 is less or equal to argument 2.
+
+\begin{itemize}
+\item 2 × Float $\rightarrow$ Boolean: $f_1 \leqslant f_2$
+\end{itemize}
+
+\subsubsection{GreaterOrEqual (ge, moreeq)}
+
+Returns true if argument 1 is less than argument 2.
+
+\begin{itemize}
+\item 2 × Float $\rightarrow$ Boolean: $f_1 \geqslant f_2$
+\end{itemize}
+
+\section{V\# automation}
+
+VSharper includes some automation specific to the V\# shaders. This automation is applied solely when the FRONT and ALPHA shader keywords are toggled on specific shaders.
+
+The options being set are toggled between two designated states based on the state of the keyword being set. They changes are applied only if the existing value of the property matches what the automation would have set it to when changing to the pre-change state of the keyword.
+
+\subsection{ALPHA}
+
+The shaders' render queues are set to the following values automatically upon toggling the ALPHA keyword if and only if the ALPHA automation is enabled and current render queue is equal to the value in the table of the opposite state of what the keyword is being set to in the given operation.
+
+\begin{table}[h]
+\centering
+\setlength{\tabcolsep}{18pt}
+\renewcommand{\arraystretch}{1.5}
+\begin{tabular}{|c|c|c|}
+\hline
+&Render Queue OFF&Render Queue ON \\
+\hline
+Starstorm/V\#/Clothes&2450&3040 \\
+\hline
+Starstorm/V\#/Hair&2000&2475 \\
+\hline
+Starstorm/V\#/Item&2450&3040 \\
+\hline
+Starstorm/V\#/Skin&2350&2475 \\
+\hline
+\end{tabular}
+\caption{Render Queue automation values for V\#}
+\label{table:vsharp-rq}
+\end{table}
+
+The other properties automatically set upon toggling of \textit{only the above shaders} (these properties are handled the same across shaders):
+
+\begin{table}[h]
+\centering
+\setlength{\tabcolsep}{18pt}
+\renewcommand{\arraystretch}{1.5}
+\begin{tabular}{|c|c|c|}
+\hline
+&Value OFF&Value ON \\
+\hline
+AlphaCutoff&0.5&0.1 \\
+\hline
+AlphaZWrite&1&0 \\
+\hline
+CullOption&0&2 \\
+\hline
+OutlineOn&1&0 \\
+\hline
+\end{tabular}
+\caption{Property automation values for V\#}
+\label{table:vsharp-props}
+\end{table}
+
+\subsection{FRONT}
+
+The FRONT automation is much the same as the ALPHA automation, but it only handles the Starstorm/V\#/Hair shader and only sets the Render Queue, to the same exact values that the ALPHA automation would set it to. If the Render Queue is at the ON value with both ALPHA and FRONT toggled ON, and either one is toggled OFF, the Render Queue will stay at the ON value. It will only be automatically set to the OFF value if both keywords are toggled OFF.
+
+\newpage
+\section{Good practices \& example}
+
+Some thoughts I had as I worked on VSharper / the V\# config:
+
+\begin{itemize}
+\item Keep VSharperConfigs as short as possible by making use of the Template / Import feature of migrations. This also helps avoid repetition and thus inconsistencies.
+\item Keep the name of the VSharperConfig node descriptive of its function, so that the Plugin Settings page is easy to read.
+\item A single VSharperConfig should be atomic, responsible for doing one thing. This way, separate functions can be turned on/off as necessary without having to fiddle with manifests mid-creation.
+\item A shader mod should include a VSharperConfig solely responsible for defining migration from vanilla shaders to itself.
+\item Additional VSharperConfigs can be included within or as a separate zipmod that add support for migrating between different shaders and the given shader mod, prefixed with the current shader in some way to distinguish that it's this mod's interpretation of the way that migration should be handled.
+\end{itemize}
+
+Below is a basic manifest.xml with an example on how to use most of the functionality described within this document:
+
+\vspace{5mm}
+\centering
+{\Large
+\color{dblue}
+\embedandlink{./attachments/manifest.xml}{manifest.xml}}
+
+\vspace{5mm}
+\justifying
+You can simply zip this up and it will become a working zipmod, no other files are needed. It contains and will show up in Plugin Settings as the "Test 1" and "Test 2" Migration/Rename configs, and the "Test Swap Set" Swap config.
+
+\end{document}
+
+
+
+
+
+
+
+
