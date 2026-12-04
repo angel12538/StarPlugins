@@ -83,6 +83,17 @@ namespace AxisUnlocker.Koikatu {
                 // Disables original
                 return false;
             }
+
+            [HarmonyPrefix]
+            [HarmonyPatch(typeof(GuideObjectManager), "SetScale")]
+            private static bool StudioGuideObjectManagerReplaceChangeScale(GuideObjectManager __instance) {
+                foreach (var guideObject in __instance.dicGuideObject.Values)
+#pragma warning disable IDE0031 // Avoid fake null
+                    if (guideObject != null)
+                        guideObject.SetScale();
+#pragma warning restore IDE0031
+                return false;
+            }
             #endregion
 
             //////////////////////////////////////////////////////////

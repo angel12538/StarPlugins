@@ -15,7 +15,7 @@ namespace AxisUnlocker.Koikatu {
 	/// </info>
     public class AxisUnlocker : BaseUnityPlugin {
         public const string GUID = "starstorm.axisunlocker";
-        public const string Version = "1.1.1." + BuildNumber.Version;
+        public const string Version = "1.1.3." + BuildNumber.Version;
 
         public static AxisUnlocker Instance {  get; private set; }
 
