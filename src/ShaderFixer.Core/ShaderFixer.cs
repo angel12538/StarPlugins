@@ -15,7 +15,7 @@ namespace ShaderFixer {
     /// </info>
     public class ShaderFixer : BaseUnityPlugin {
         public const string GUID = "starstorm.shaderfixer";
-        public const string Version = "1.2.0." + BuildNumber.Version;
+        public const string Version = "1.3.0." + BuildNumber.Version;
 
         public static ShaderFixer Instance {get; private set; }
 
