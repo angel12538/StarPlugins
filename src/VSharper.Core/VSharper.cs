@@ -6,6 +6,7 @@ using BepInEx.Bootstrap;
 using KKAPI.Utilities;
 using VSharper.Tests;
 using UnityEngine;
+using System.Linq;
 using BepInEx;
 using System;
 
@@ -15,6 +16,7 @@ namespace VSharper {
     [BepInDependency(KKAPI.KoikatuAPI.GUID)]
     [BepInDependency(MaterialEditorPlugin.PluginGUID, MaterialEditorPlugin.PluginVersion)]
     [BepInDependency(MassShaderEditor.Koikatu.MassShaderEditor.GUID, BepInDependency.DependencyFlags.SoftDependency)]
+    [BepInDependency(ShaderFixer.ShaderFixer.GUID, ShaderFixer.ShaderFixer.Version)]
     [BepInProcess(KKAPI.KoikatuAPI.StudioProcessName)]
     [BepInProcess(KKAPI.KoikatuAPI.GameProcessName)]
 #if KK
@@ -26,7 +28,7 @@ namespace VSharper {
     /// </info>
     public class VSharper : BaseUnityPlugin {
         public const string GUID = "starstorm.vsharper";
-        public const string Version = "1.0.0." + BuildNumber.Version;
+        public const string Version = "1.1.0." + BuildNumber.Version;
 
         public static VSharper Instance { get; private set; }
 
@@ -46,6 +48,12 @@ namespace VSharper {
         public static ConfigEntry<int> EncodeQuality { get; private set; }
 
         private void Awake() {
+            if (Chainloader.PluginInfos.Keys.Any(x => x.ToLower().Contains("cetol"))) {
+                Logger.LogMessage("VSharper is incompatible with Cetol's stolen/vibecoded plugins.");
+                Logger.LogError("VSharper is incompatible with Cetol's stolen/vibecoded plugins.");
+                return;
+            }
+
             Instance = this;
 
             // Config enable / disable switches

@@ -33,6 +33,9 @@
     <Reference Include="MassShaderEditor.KoikatsuSunshine">
       <HintPath>..\..\lib\MassShaderEditor.KoikatsuSunshine.dll</HintPath>
     </Reference>
+    <Reference Include="ShaderFixer.KoikatsuSunshine">
+      <HintPath>..\..\lib\ShaderFixer.KoikatsuSunshine.dll</HintPath>
+    </Reference>
     <Reference Include="TextureFactory">
       <HintPath>..\..\lib\TextureFactory.dll</HintPath>
     </Reference>

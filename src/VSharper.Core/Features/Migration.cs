@@ -2811,12 +2811,19 @@ namespace VSharper.Features {
             private static void ConstructCharaMigrationValues(MaterialEditorCharaController ctrl, int slot, ObjectType objectType, Material material, ref Dictionary<string, MigrationValue> __state, string nowShader, string nextShader) {
                 try {
                     migrating = true;
+                    __state = new Dictionary<string, MigrationValue>();
                     foreach (var config in ConfigManager.ActiveMigrations)
                         if (migrations.TryGetValue(config, out var migrationsFrom))
                             if (migrationsFrom.TryGetValue(nowShader, out var migrationsTo))
                                 if (migrationsTo.TryGetValue(nextShader, out var migration))
-                                    __state = GetMigrationValues(material, migration, getMETexBytes);
+                                    foreach (var kvp in GetMigrationValues(material, migration, getMETexBytes))
+                                        __state[kvp.Key] = kvp.Value;
                 } catch {
+                    migrating = false;
+                    __state = null;
+                }
+
+                if (__state.Count == 0) {
                     migrating = false;
                     __state = null;
                 }
@@ -2838,14 +2845,21 @@ namespace VSharper.Features {
             private static void ConstructSceneMigrationValues(SceneController ctrl, int id, Material material, ref Dictionary<string, MigrationValue> __state, string nowShader, string nextShader) {
                 try {
                     migrating = true;
+                    __state = new Dictionary<string, MigrationValue>();
                     foreach (var config in ConfigManager.ActiveMigrations)
                         if (migrations.TryGetValue(config, out var migrationsFrom))
                             if (migrationsFrom.TryGetValue(nowShader, out var migrationsTo))
                                 if (migrationsTo.TryGetValue(nextShader, out var migration))
-                                    __state = GetMigrationValues(material, migration, getMETexBytes);
+                                    foreach (var kvp in GetMigrationValues(material, migration, getMETexBytes))
+                                        __state[kvp.Key] = kvp.Value;
                 } catch {
-                    __state = null;
                     migrating = false;
+                    __state = null;
+                }
+
+                if (__state.Count == 0) {
+                    migrating = false;
+                    __state = null;
                 }
 
                 byte[] getMETexBytes(string x) {

@@ -209,14 +209,12 @@ namespace VSharper {
 
                 private static class MSEHooks {
                     [HarmonyPrefix]
-                    // [HarmonyPatch(typeof(MassShaderEditor.Koikatu.MassShaderEditor), "SetCharaProperties", typeof(MaterialEditorCharaController), typeof(OCIChar), typeof(int), typeof(ObjectType), typeof(float), typeof(Predicate<Material>), typeof(Predicate<Renderer>))]
                     [HarmonyPatch(typeof(MassShaderEditor.Koikatu.MassShaderEditor), "WindowFunction")]
                     private static void MSEBeforeWindowFunction() {
                         inUI = true;
                     }
 
                     [HarmonyPostfix]
-                    // [HarmonyPatch(typeof(MassShaderEditor.Koikatu.MassShaderEditor), "SetCharaProperties", typeof(MaterialEditorCharaController), typeof(OCIChar), typeof(int), typeof(ObjectType), typeof(float), typeof(Predicate<Material>), typeof(Predicate<Renderer>))]
                     [HarmonyPatch(typeof(MassShaderEditor.Koikatu.MassShaderEditor), "WindowFunction")]
                     private static void MSEAfterWindowFunction() {
                         inUI = false;
