@@ -28,7 +28,7 @@ namespace VSharper {
     /// </info>
     public class VSharper : BaseUnityPlugin {
         public const string GUID = "starstorm.vsharper";
-        public const string Version = "1.1.0." + BuildNumber.Version;
+        public const string Version = "1.1.2." + BuildNumber.Version;
 
         public static VSharper Instance { get; private set; }
 

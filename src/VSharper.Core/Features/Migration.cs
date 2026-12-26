@@ -552,12 +552,12 @@ namespace VSharper.Features {
                         } else if (chan is Vector4 vec) {
                             texes[i] = Create(1).BackgroundColor((Color)vec).ToTexture2D();
                         } else if (chan is Texture2D tex) {
-                            texes[i] = GetReadable(tex);
+                            texes[i] = tex.GetReadable();
                             if (!wrapMode.HasValue) wrapMode = tex.wrapMode;
                             if (!anisoLevel.HasValue) anisoLevel = tex.anisoLevel;
                             if (!filterMode.HasValue) filterMode = tex.filterMode;
                         } else if (chan is TexChannel texChan) {
-                            texes[i] = GetReadable(texChan.tex);
+                            texes[i] = texChan.tex.GetReadable();
                             inCols[i] = chanSelectors[texChan.ch];
                             if (!wrapMode.HasValue) wrapMode = texChan.tex.wrapMode;
                             if (!anisoLevel.HasValue) anisoLevel = texChan.tex.anisoLevel;
@@ -593,7 +593,7 @@ namespace VSharper.Features {
                     try {
                         GL.sRGBWrite = true;
                         Graphics.Blit(texes[0], rt, mat, 0);
-                        return RenderTo2D(rt);
+                        return rt.To2D();
                     } finally {
                         GL.sRGBWrite = sRGB;
                         RenderTexture.ReleaseTemporary(rt);
@@ -607,8 +607,16 @@ namespace VSharper.Features {
                     add ??= Color.clear;
                     mult ??= Color.white;
 
+                    Texture2D orig2D;
                     if (orig == null) throw new ArgumentException("Original cannot be null!");
-                    if (!(orig is Texture2D orig2D)) throw new ArgumentException("Original can only be Texture2D!");
+                    switch (orig) {
+                        case RenderTexture origRT:
+                        case Texture2D origt2D:
+                            orig2D = orig.GetReadable();
+                            break;
+                        default:
+                            throw new ArgumentException("Original can only be RenderTexture or Texture2D!");
+                    }
                     List<Texture> texes = new List<Texture> { orig };
 
                     TextureWrapMode wrapMode = orig.wrapMode;
@@ -684,44 +692,10 @@ namespace VSharper.Features {
                     try {
                         GL.sRGBWrite = false;
                         Graphics.Blit(texes[0], rt, mat, 1);
-                        return RenderTo2D(rt);
+                        return rt.To2D();
                     } finally {
                         GL.sRGBWrite = sRGB;
                         RenderTexture.ReleaseTemporary(rt);
-                    }
-                }
-
-                internal static Texture2D GetReadable(Texture tex) {
-                    if (!tex) return null;
-                    if (tex.width <= 0 || tex.height <= 0) return new Texture2D(0, 0);
-
-                    if (IsReadable()) {
-                        if (tex is Texture2D tex2D) {
-                            return tex2D;
-                        } else if (tex is RenderTexture texRT) {
-                            return RenderTo2D(texRT);
-                        }
-                        throw new ArgumentException($"Unsupported Texture type: {tex.GetType()}");
-                    } else {
-                        var rt = RenderTexture.GetTemporary(tex.width, tex.height, 0,
-                            RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
-                        try {
-                            GL.Clear(true, true, Color.clear);
-                            Graphics.Blit(tex, rt);
-                            return RenderTo2D(rt);
-                        } finally {
-                            RenderTexture.ReleaseTemporary(rt);
-                        }
-                    }
-
-                    bool IsReadable() {
-                        try {
-                            if (tex is Texture2D t2d)
-                                t2d.GetPixel(0, 0);
-                            return true;
-                        } catch (UnityException) {
-                            return false;
-                        }
                     }
                 }
 
@@ -2705,23 +2679,6 @@ namespace VSharper.Features {
             }
         }
 
-        internal static Texture2D RenderTo2D(RenderTexture rt) {
-            var prev = RenderTexture.active;
-            try {
-                RenderTexture.active = rt;
-                var readable = new Texture2D(rt.width, rt.height, TextureFormat.ARGB32, true) {
-                    anisoLevel = rt.anisoLevel,
-                    filterMode = rt.filterMode,
-                    wrapMode = rt.wrapMode
-                };
-                readable.ReadPixels(new Rect(0, 0, rt.width, rt.height), 0, 0, false);
-                readable.Apply(true);
-                return readable;
-            } finally {
-                RenderTexture.active = prev;
-            }
-        }
-
         internal static void Patch(Harmony harmony) {
             harmony.PatchAll(typeof(Hooks));
         }
@@ -2918,7 +2875,7 @@ namespace VSharper.Features {
                             }
 
                             if (migVal.Value is RenderTexture rt && rt.depth == 0) {
-                                migVal.Value = RenderTo2D(rt);
+                                migVal.Value = rt.To2D();
                             }
                             result[formula.Name] = migVal;
                         }
@@ -2972,7 +2929,7 @@ namespace VSharper.Features {
                                 else if (tex is Cubemap tc)
                                     ctrl.SetMaterialTexture(slot, objectType, material, kvp.Key, Encode(tc.ToTexture2D()), go);
                                 else if (tex is RenderTexture rt && rt.depth == 0)
-                                    ctrl.SetMaterialTexture(slot, objectType, material, kvp.Key, Encode(RenderTo2D(rt)), go);
+                                    ctrl.SetMaterialTexture(slot, objectType, material, kvp.Key, Encode(rt.To2D()), go);
                                 else {
                                     Log.Warning($"Tried applying unsupported {tex.GetType()} to '{kvp.Key}' Texture property!");
                                     Log.Message("[VSharper] Only 2D Textures are supported in Migrations!");
@@ -3024,7 +2981,7 @@ namespace VSharper.Features {
                                 else if (tex is Cubemap tc)
                                     ctrl.SetMaterialTexture(id, material, kvp.Key, tc.ToTexture2D().ToWebP(95));
                                 else if (tex is RenderTexture rt && rt.depth == 0)
-                                    ctrl.SetMaterialTexture(id, material, kvp.Key, RenderTo2D(rt).ToWebP(95));
+                                    ctrl.SetMaterialTexture(id, material, kvp.Key, rt.To2D().ToWebP(95));
                                 else {
                                     Log.Warning($"Tried applying unsupported {tex.GetType()} to Texture property!");
                                     Log.Message("[VSharper] Only 2D Textures are supported in Migrations!");
