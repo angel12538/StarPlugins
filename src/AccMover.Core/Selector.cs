@@ -45,7 +45,7 @@ namespace AccMover {
 
             if (int.TryParse(transform.parent?.parent?.name.Replace("kind", ""), out int parsedSlot)) {
                 Slot = parsedSlot;
-                accMoveSelectors.Add(Slot, this);
+                accMoveSelectors[Slot] = this;
             } else {
                 throw new EntryPointNotFoundException("Couldn't parse slot number for SelectorAccMove!");
             }
@@ -98,8 +98,12 @@ namespace AccMover {
                 if (Event.current.shift) {
                     AccMover._cvsAccessoryChange.selSrc = Slot;
                     for (int i = Math.Min(Slot, prevSel); i <= Math.Max(Slot, prevSel); i++)
-                        if (!AccMover.selectedCopyMove.Contains(i))
-                            accMoveSelectors[i].Select();
+                        if (accMoveSelectors.TryGetValue(i, out var rangeSelector) && rangeSelector != null) {
+                            if (!AccMover.selectedCopyMove.Contains(i))
+                                rangeSelector.Select();
+                        } else {
+                            AccMover.selectedCopyMove.Remove(i);
+                        }
                 } else if (Event.current.control) {
                     if (AccMover.selectedCopyMove.Contains(Slot)) {
                         if (AccMover.selectedCopyMove.Count > 1) {
@@ -120,11 +124,22 @@ namespace AccMover {
                             Select();
                     }
                 } else {
-                    foreach (int i in AccMover.selectedCopyMove.ToList())
-                        accMoveSelectors[i].Deselect();
+                    foreach (int i in AccMover.selectedCopyMove.ToList()) {
+                        if (accMoveSelectors.TryGetValue(i, out var selector) && selector != null)
+                            selector.Deselect();
+                        else
+                            AccMover.selectedCopyMove.Remove(i);
+                    }
                     Select();
                 }
                 prevSel = AccMover._cvsAccessoryChange.selSrc;
+            }
+        }
+
+        private void OnDestroy() {
+            if (accMoveSelectors.TryGetValue(Slot, out var existing) && existing == this) {
+                accMoveSelectors.Remove(Slot);
+                AccMover.selectedCopyMove.Remove(Slot);
             }
         }
 
@@ -159,8 +174,12 @@ namespace AccMover {
             set { 
                 _isCopy = value;
                 if (value)
-                    foreach (var i in AccMover.selectedTransform.ToList())
-                        accTransformSelectors[i].Deselect();
+                    foreach (var i in AccMover.selectedTransform.ToList()) {
+                        if (accTransformSelectors.TryGetValue(i, out var selector) && selector != null)
+                            selector.Deselect();
+                        else
+                            AccMover.selectedTransform.Remove(i);
+                    }
             }
         }
         private static bool _isTransfer = false;
@@ -169,8 +188,12 @@ namespace AccMover {
             set {
                 _isTransfer = value;
                 if (value)
-                    foreach (var i in AccMover.selectedTransform.ToList())
-                        accTransformSelectors[i].Deselect();
+                    foreach (var i in AccMover.selectedTransform.ToList()) {
+                        if (accTransformSelectors.TryGetValue(i, out var selector) && selector != null)
+                            selector.Deselect();
+                        else
+                            AccMover.selectedTransform.Remove(i);
+                    }
             }
         }
 
@@ -181,7 +204,7 @@ namespace AccMover {
         private void Start() {
             if (int.TryParse(gameObject.name.Replace("tglSlot", ""), out int parsedSlot)) {
                 Slot = parsedSlot;
-                accTransformSelectors.Add(Slot, this);
+                accTransformSelectors[Slot] = this;
             } else {
                 throw new EntryPointNotFoundException("Couldn't parse slot number for SelectorAccTransform!");
             }
@@ -192,8 +215,12 @@ namespace AccMover {
             storedEvent = tgl.onValueChanged;
             storedEvent.AddListener(newVal => {
                 if (!newVal) return;
-                foreach (int i in AccMover.selectedTransform.ToList())
-                    accTransformSelectors[i].Deselect();
+                foreach (int i in AccMover.selectedTransform.ToList()) {
+                    if (accTransformSelectors.TryGetValue(i, out var selector) && selector != null)
+                        selector.Deselect();
+                    else
+                        AccMover.selectedTransform.Remove(i);
+                }
                 Select();
                 prevSel = Slot;
             });
@@ -248,8 +275,17 @@ namespace AccMover {
             } else if (Event.current.shift) {
                 int prevPrevSel = prevSel;
                 prevSel = Slot;
-                for (int i = Math.Min(Slot, prevPrevSel); i <= Math.Max(Slot, prevPrevSel); i++)
-                    accTransformSelectors[i].Select();
+                for (int i = Math.Min(Slot, prevPrevSel); i <= Math.Max(Slot, prevPrevSel); i++) {
+                    if (accTransformSelectors.TryGetValue(i, out var rangeSelector) && rangeSelector != null)
+                        rangeSelector.Select();
+                }
+            }
+        }
+
+        private void OnDestroy() {
+            if (accTransformSelectors.TryGetValue(Slot, out var existing) && existing == this) {
+                accTransformSelectors.Remove(Slot);
+                AccMover.selectedTransform.Remove(Slot);
             }
         }
 
