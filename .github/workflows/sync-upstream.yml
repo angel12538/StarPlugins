@@ -1,0 +1,52 @@
+name: Sync Upstream StarPlugins
+
+on:
+  schedule:
+    - cron: '0 */6 * * *'
+  workflow_dispatch:
+  push:
+    branches:
+      - master
+    paths:
+      - '.github/workflows/sync-upstream.yml'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-upstream-starplugins
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout mirror master
+        uses: actions/checkout@v4
+        with:
+          ref: master
+          fetch-depth: 0
+
+      - name: Configure git author
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+      - name: Fetch upstream repository
+        run: |
+          git remote add upstream https://gitgoon.dev/Starstorm/StarPlugins.git
+          git fetch upstream --tags --prune
+
+      - name: Update upstream-master mirror branch and tags
+        run: |
+          git push origin "refs/remotes/upstream/master:refs/heads/upstream-master" --force
+          git push origin --tags
+
+      - name: Merge upstream updates into master
+        run: |
+          if ! git merge-base --is-ancestor upstream/master HEAD; then
+            git merge upstream/master --no-edit -m "chore: 自动同步上游 Starstorm/StarPlugins 更新"
+            git push origin master
+          else
+            echo "master 已包含上游最新提交，无需合并。"
+          fi
