@@ -155,6 +155,7 @@ namespace VSharper.Features {
                 if (text.Where(c => c == '(').Count() != text.Where(c => c == ')').Count())
                     throw new ArgumentException($"Unbalanced parentheses in '{name}' formula: " + text);
 
+                text = Regex.Replace(text, @"\s+", " ");
                 Root = Node.MakeNode(this, text);
 
                 switch (type) {
@@ -562,6 +563,11 @@ namespace VSharper.Features {
                             if (!wrapMode.HasValue) wrapMode = texChan.tex.wrapMode;
                             if (!anisoLevel.HasValue) anisoLevel = texChan.tex.anisoLevel;
                             if (!filterMode.HasValue) filterMode = texChan.tex.filterMode;
+                        } else if (chan is RenderTexture rtChan) {
+                            texes[i] = rtChan.GetReadable();
+                            if (!wrapMode.HasValue) wrapMode = rtChan.wrapMode;
+                            if (!anisoLevel.HasValue) anisoLevel = rtChan.anisoLevel;
+                            if (!filterMode.HasValue) filterMode = rtChan.filterMode;
                         } else {
                             throw new ArgumentException($"Argument type {chan.GetType()} not supported for parameter {i} in TexSwizzle!");
                         }
@@ -780,6 +786,29 @@ namespace VSharper.Features {
                             valueType = NodeValueType.Texture;
                             return true;
                         }
+                        if (inputs.Count == 2
+                                && inputs.Any(n => n.ValueType == NodeValueType.Float)
+                                && inputs.Any(n => n.ValueType == NodeValueType.TexChannel)) {
+                            eval = (x, y) => {
+                                TexChannel chan = (TexChannel)(x[0].ValueType == NodeValueType.TexChannel ? x[0] : x[1]).Evaluate(y);
+                                object add = (x[0].ValueType == NodeValueType.Float ? x[0] : x[1]).Evaluate(y);
+                                return new TexChannel(TexMath(chan.tex, add: add), chan.ch);
+                            };
+                            valueType = NodeValueType.TexChannel;
+                            return true;
+                        }
+                        if (inputs.Count == 2
+                                && inputs.Any(n => n.ValueType == NodeValueType.Color)
+                                && inputs.Any(n => n.ValueType == NodeValueType.TexChannel)) {
+                            eval = (x, y) => {
+                                TexChannel chan = (TexChannel)(x[0].ValueType == NodeValueType.TexChannel ? x[0] : x[1]).Evaluate(y);
+                                object add = (x[0].ValueType == NodeValueType.Color ? x[0] : x[1]).Evaluate(y);
+                                Texture2D tex = TexSwizzle(chan, chan, chan, chan);
+                                return TexMath(tex, add: add);
+                            };
+                            valueType = NodeValueType.Texture;
+                            return true;
+                        }
 
                         return false;
                     }
@@ -883,6 +912,43 @@ namespace VSharper.Features {
                                             TexChannel chan = (TexChannel)x[0].Evaluate(y);
                                             Texture tex = (Texture)x[1].Evaluate(y);
                                             return TexMath(TexSwizzle(chan, chan, chan, chan), add: tex, sub: true);
+                                        }
+                                    };
+                                    valueType = NodeValueType.Texture;
+                                    return true;
+                                }
+                                if (inputs.Count == 2
+                                        && inputs.Any(n => n.ValueType == NodeValueType.Float)
+                                        && inputs.Any(n => n.ValueType == NodeValueType.TexChannel)) {
+                                    eval = (x, y) => {
+                                        if (x[0].ValueType == NodeValueType.Float) {
+                                            float f = (float)x[0].Evaluate(y);
+                                            var tex = Create(1).BackgroundColor(new Color(f, f, f, f)).ToTexture2D();
+                                            TexChannel chan = (TexChannel)x[1].Evaluate(y);
+                                            return new TexChannel(TexMath(tex, add: chan, sub: true), chan.ch);
+                                        } else {
+                                            float f = (float)x[1].Evaluate(y);
+                                            TexChannel chan = (TexChannel)x[0].Evaluate(y);
+                                            return new TexChannel(TexMath(chan.tex, add: f, sub: true), chan.ch);
+                                        }
+                                    };
+                                    valueType = NodeValueType.TexChannel;
+                                    return true;
+                                }
+                                if (inputs.Count == 2
+                                        && inputs.Any(n => n.ValueType == NodeValueType.Color)
+                                        && inputs.Any(n => n.ValueType == NodeValueType.TexChannel)) {
+                                    eval = (x, y) => {
+                                        if (x[0].ValueType == NodeValueType.Color) {
+                                            Color c = (Color)x[0].Evaluate(y);
+                                            var tex = Create(1).BackgroundColor(c).ToTexture2D();
+                                            TexChannel chan = (TexChannel)x[1].Evaluate(y);
+                                            return TexMath(tex, add: chan, sub: true);
+                                        } else {
+                                            Color c = (Color)x[1].Evaluate(y);
+                                            TexChannel chan = (TexChannel)x[0].Evaluate(y);
+                                            Texture2D tex = TexSwizzle(chan, chan, chan, chan);
+                                            return TexMath(tex, add: c, sub: true);
                                         }
                                     };
                                     valueType = NodeValueType.Texture;

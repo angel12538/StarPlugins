@@ -13,8 +13,8 @@
 
 \newcommand*{\embedandlink}[2]{\embedfile{#1}\href{gotoe:embedded=#1}{#2}}
 
-\title{VSharper Documentation v1.0.0}
-\author{For VSharper v1.0.0}
+\title{VSharper Documentation v1.1.0}
+\author{For VSharper v1.2.0}
 \date{}
 
 \definecolor{lpurple}{rgb}{0.4,0.0,0.6}
@@ -243,6 +243,7 @@ $\verb|VSharperConfig|\rightarrow\verb|Swaps|\rightarrow\verb|Swap|\rightarrow\v
 \item Swaps: A container element without any properties
 \item Swap: A list of rules for shader replacement
 \subitem{-} Name: For identifying this preset, globally unique
+\subitem{-} PreserveRQ: Optional. True/False values. Defaults to true if omitted. On True, swapped shaders inherit the previous shader's render queue.
 \item Rule: A filtered shader replacement rule
 \subitem{-} From: Shader to be swapped from
 \subitem{-} To: Shader to be swapped to
@@ -361,8 +362,8 @@ Sums its arguments.
 \item n × Color $\rightarrow$ Color: $c_1 + c_2 + ... + c_n$, no special color logic, see section \ref{method:color} for better color handling
 \item n × Vector $\rightarrow$ Vector: $v_1 + v_2 + ... + v_3$
 \item 2 × Texture $\rightarrow$ Texture: $t_1 + t_2$, including alpha
-\item (Color, Texture) $\rightarrow$ Texture: $t + c$, including alpha
-\item (Float, Texture) $\rightarrow$ Texture: $t + f$, including alpha
+\item (Color, Texture/TexChannel) $\rightarrow$ Texture: $c + a$, including alpha
+\item (Float, Texture/TexChannel) $\rightarrow$ Texture/TexChannel: $f + a$, including alpha
 \item (TexChannel, Texture) $\rightarrow$ Texture: $t + ch$, where $ch$ will function like an array of float values
 \end{itemize}
 
@@ -376,8 +377,8 @@ Negates its one argument, or subtracts the rest of the arguments from the first 
 \item n × Color $\rightarrow$ Color: $c_1 - c_2 - c_3 - ... - c_n$
 \item n × Vector $\rightarrow$ Vector: $v_1 - v_2 - v_3 - ... - v_n$
 \item 2 × Texture $\rightarrow$ Texture: $t_1 - t_2$, including alpha
-\item (Color, Texture) $\rightarrow$ Texture: $t - c$ or $c - t$, including alpha
-\item (Float, Texture) $\rightarrow$ Texture: $t - f$ or $f - t$, including alpha
+\item (Color, Texture/TexChannel) $\rightarrow$ Texture: $a - c$ or $c - a$, including alpha
+\item (Float, Texture/TexChannel) $\rightarrow$ Texture/TexChannel: $a - f$ or $f - a$, including alpha
 \item (TexChannel, Texture) $\rightarrow$ Texture: $t - ch$ or $ch - t$, where $ch$ will function like an array of float values
 \end{itemize}
 

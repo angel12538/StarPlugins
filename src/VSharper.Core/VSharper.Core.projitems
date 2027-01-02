@@ -25,8 +25,5 @@
     <None Include="$(MSBuildThisFileDirectory)Resources\vsharper_migration_test.shader" />
     <EmbeddedResource Include="$(MSBuildThisFileDirectory)Resources\vsharper_shaders.unity3d" />
     <None Include="$(MSBuildThisFileDirectory)Resources\vsharper_texture_operations.shader" />
-    <None Include="$(MSBuildThisFileDirectory)VSharperDoc.pdf">
-      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
-    </None>
   </ItemGroup>
 </Project>

@@ -49,6 +49,8 @@ namespace VSharper.Tests {
             new TestCase(FormulaType.Texture, texes["magenta"], "(+ #t_red #blue)"),
             new TestCase(FormulaType.Texture, Tex(1, 0.5f, 0.5f, 1), "(+ #t_red 0.5)"),
             new TestCase(FormulaType.Texture, Tex(0.4f, 0.4f, 0.4f, 0.4f), "(+ #t_clear (.g (* #t_green 0.4)))"),
+            new TestCase(FormulaType.Texture, Tex(0.7f, 0.7f, 0.7f, 1), "(t (+ (* 0.2 (.r #t_red)) 0.5))"),
+            new TestCase(FormulaType.Texture, Tex(1, 1, 2, 1), "(+ (.r #t_red) #blue)"),
             // Method Compositing
             new TestCase(FormulaType.Float, 21f, "(+ 1 2 (+ 3 4 (+ 5 6)))"),
             // Subtract
@@ -66,6 +68,9 @@ namespace VSharper.Tests {
             new TestCase(FormulaType.Texture, Tex(0.3f, 0, 0, 1f), "(- #t_red (c 0.7 0 0 0))"),
             new TestCase(FormulaType.Texture, Tex(0.8f, 0, 0, 0.8f), "(- #t_red (.r (t 0.2 0.4 0.6 0.8)))"),
             new TestCase(FormulaType.Texture, Tex(0.1f, 0.6f, 0.85f, 0.5f), "(- 1 (t 0.9 0.4 0.15 0.5))"),
+            new TestCase(FormulaType.Texture, Tex(0.3f, 0.3f, 0.3f, 1), "(t (- (.r #t_red) 0.7))"),
+            new TestCase(FormulaType.Texture, Tex(1, 1, 0.6f, 0.6f), "(t (- (.r #t_red) (* 0.4 #blue)))"),
+            new TestCase(FormulaType.Texture, Tex(0, 0, 0.3f, 0.3f), "(t (- #blue (* 0.7 (.r #t_red))))"),
             // Multiply
             new TestCase(FormulaType.Float, 6f, "(* 2 3)"),
             new TestCase(FormulaType.Float, 120f, "(* 2 3 4 5)"),
@@ -86,7 +91,7 @@ namespace VSharper.Tests {
             new TestCase(FormulaType.Texture, Tex(0.7f, 0, 0, 0.7f), "(* #t_red (* #red 0.7))"),
             new TestCase(FormulaType.Texture, Tex(0.4f, 0, 0, 0.4f), "(* #t_red (.r (* #red 0.4)))"),
             new TestCase(FormulaType.Texture, Tex(0.4f, 0.4f, 0.4f, 1), "(t (.r (* #t_red 0.4)))"),
-            new TestCase(FormulaType.Texture, Tex(0, 0, 1, 1), "(* (.r #t_red) #blue)"),
+            new TestCase(FormulaType.Texture, Tex(0.4f, 0.6f, 0.8f, 1), "(* (.r #t_red) (c 0.4 0.6 0.8))"),
             new TestCase(FormulaType.Texture, Tex(0.4f, 0.4f, 0.4f, 1), "(t (* (.r #t_red) 0.4))"),
             new TestCase(FormulaType.Texture, Tex(0.2f, 0.2f, 0.2f, 1), "(t (* (.r (* #t_red 0.5)) (.g (* #t_green 0.4))))"),
             // Divide
