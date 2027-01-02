@@ -20,14 +20,14 @@ namespace VSharper.Features {
                 return null;
             }
         }
-
+        private static bool isSwappingSelected = false;
+        
         public string Name { get; set; }
         /// <summary>
         /// From -> Rules
         /// </summary>
         public Dictionary<string, List<SwapRule>> Rules { get; set; } = new Dictionary<string, List<SwapRule>>();
-
-        private static bool isSwappingSelected = false;
+        public bool PreserveRQ { get; set; } = true;
 
         public Swap(XElement root) {
             if (root == null) throw new ArgumentNullException("Null element given in Swap constructor!");
@@ -37,6 +37,9 @@ namespace VSharper.Features {
                 throw new ArgumentException($"No \"Name\" specified in Swap node!");
             if (Name == "None")
                 throw new ArgumentException("Cannot name Swap node as 'None'!");
+            string rawPreseve = root.Attribute("PreserveRQ")?.Value;
+            if (rawPreseve != null && bool.TryParse(rawPreseve.ToLower(), out bool res))
+                PreserveRQ = res;
 
             string from, to, exR, exM, incR, incM;
             var propertyElements = root.Elements("Rule");
@@ -70,6 +73,7 @@ namespace VSharper.Features {
 
         public static void SwapChara(ChaControl chaCtrl, Swap swap) {
             var ctrl = chaCtrl.GetController();
+            int? rq;
             int limit;
             GameObject go;
             string replacement;
@@ -88,7 +92,10 @@ namespace VSharper.Features {
                             replacement = GetSwap(rend, mat, swap);
                             if (replacement != null) {
                                 HookPatch.Hooks.inUI = true;
+                                rq = ctrl.GetMaterialShaderRenderQueue(i, type, mat, go);
                                 ctrl.SetMaterialShader(i, type, mat, replacement, go);
+                                if (swap.PreserveRQ && rq.HasValue)
+                                    ctrl.SetMaterialShaderRenderQueue(i, type, mat, rq.Value, go);
                                 HookPatch.Hooks.inUI = false;
                             }
                         }
@@ -105,6 +112,7 @@ namespace VSharper.Features {
         }
 
         public static void SwapItem(SceneController ctrl, OCIItem oci, Swap swap) {
+            int? rq;
             string replacement;
             GameObject go = oci.objectItem;
             foreach (var rend in GetRendererList(go))
@@ -112,7 +120,10 @@ namespace VSharper.Features {
                     replacement = GetSwap(rend, mat, swap);
                     if (replacement != null) {
                         HookPatch.Hooks.inUI = true;
+                        rq = ctrl.GetMaterialShaderRenderQueue(oci.GetSceneId(), mat);
                         ctrl.SetMaterialShader(oci.GetSceneId(), mat, replacement);
+                        if (swap.PreserveRQ && rq.HasValue)
+                            ctrl.SetMaterialShaderRenderQueue(oci.GetSceneId(), mat, rq.Value);
                         HookPatch.Hooks.inUI = false;
                     }
                 }
@@ -139,7 +150,7 @@ namespace VSharper.Features {
                 if (MEStudio.Visible)
                     MEStudio.Instance.RefreshUI();
             } finally { 
-                isSwappingSelected = false; 
+                isSwappingSelected = false;
             }
         }
 
